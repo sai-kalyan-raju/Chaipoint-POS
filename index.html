@@ -1004,9 +1004,9 @@
       if (!found) { err.textContent = 'Invalid username or password. Contact Owner.'; err.classList.remove('hidden'); return; }
       currentUser = found;
       const allowed = getAllowedShops();
-      if (!allowed.length) { err.textContent = 'No shop assigned.'; err.classList.remove('hidden'); return; }
+      if (!allowed.length && found.role !== 'admin') { err.textContent = 'No shop assigned.'; err.classList.remove('hidden'); return; }
       err.classList.add('hidden');
-      activeShopId = allowed[0].id;
+      activeShopId = allowed.length ? allowed[0].id : null;
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
       const roleDisp = found.role === 'admin' ? 'OWNER' : getRoleLabel(found.role).toUpperCase();
@@ -1016,7 +1016,7 @@
       applyNavPerms();
       checkOwnerAlerts();
       retryPendingSync(true);
-      goHome();
+      if (!allowed.length && found.role === 'admin') switchTab('shops'); else goHome();
     });
     function logout() {
       currentUser = null; cart = {};
@@ -2021,7 +2021,7 @@
       }
       else {
         const newId='S'+(state.shops.length+1), slug=makeSlug(name);
-        state.shops.push({id:newId,name,slug,location,footer,upiId,gstNo,billSeq:0});
+        state.shops.push({id:newId,name,slug,location,footer,upiId,gstNo,billSeq:0}); if (!activeShopId) activeShopId = newId;
         state.users.filter(u=>u.role==='admin').forEach(u=>u.shopIds.push(newId));
         syncToZoho({ action:'createShopTabs', slug });
         syncToZoho({ action:'appendRow', tabName:'Shops', row:{Shop_ID:newId,Shop_Name:name,Slug:slug,Location:location,Footer:footer,Bill_Seq:0} });
