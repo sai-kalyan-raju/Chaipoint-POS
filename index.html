@@ -345,18 +345,19 @@
             <select id="attStaffFilter" onchange="renderAttendanceTab()" class="hidden rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold"></select>
             <button onclick="clockInOut('IN')" class="rounded-xl bg-emerald-600 text-white font-bold px-4 py-2 text-xs sm:text-sm">✓ Clock In</button>
             <button onclick="clockInOut('OUT')" class="rounded-xl bg-stone-900 text-white font-bold px-4 py-2 text-xs sm:text-sm">⏹ Clock Out</button>
+            <button id="addAttManualBtn" onclick="openAttModal('')" class="hidden rounded-xl bg-amber-600 text-white font-bold px-4 py-2 text-xs sm:text-sm">+ Add Attendance</button>
           </div>
         </div>
 
         <!-- Most Recent Salary Credited Banner (personal) -->
         <div id="mySalaryBanner" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 text-sm text-emerald-900 font-semibold"></div>
 
-        <div id="attStats" class="grid grid-cols-3 gap-3"></div>
+        <div id="attStats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
         <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-x-auto">
           <table class="w-full text-left text-xs sm:text-sm whitespace-nowrap">
             <thead class="bg-stone-900 text-stone-100 text-[11px] uppercase">
-              <tr><th class="px-3 py-3">Date</th><th class="px-3 py-3">Shop</th><th class="px-3 py-3">Staff</th><th class="px-3 py-3">In</th><th class="px-3 py-3">Out</th><th class="px-3 py-3">Hours</th><th class="px-3 py-3">Status</th></tr>
+              <tr><th class="px-3 py-3">Date</th><th class="px-3 py-3">Shop</th><th class="px-3 py-3">Staff</th><th class="px-3 py-3">In</th><th class="px-3 py-3">Out</th><th class="px-3 py-3">Hours</th><th class="px-3 py-3">Status</th><th id="attActionTh" class="hidden px-3 py-3 text-right">Action</th></tr>
             </thead>
             <tbody id="attTableBody" class="divide-y divide-stone-100"></tbody>
           </table>
@@ -651,6 +652,29 @@
     </div>
   </div>
 
+  <div id="attEditModal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 bg-stone-900 text-white flex justify-between"><h3 id="attModalTitle" class="font-bold text-sm">Add Manual Attendance</h3><button onclick="closeModal('attEditModal')">&times;</button></div>
+      <form id="attEditForm" class="p-5 space-y-3">
+        <input type="hidden" id="editAttId" />
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-[10px] font-semibold text-stone-500 mb-1">Shop</label><select id="attShopInp" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-xs bg-white"></select></div>
+          <div><label class="block text-[10px] font-semibold text-stone-500 mb-1">Employee</label><select id="attStaffInp" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-xs bg-white"></select></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-[10px] font-semibold text-stone-500 mb-1">Date</label><input id="attDateInp" type="date" required class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-xs" /></div>
+          <div><label class="block text-[10px] font-semibold text-stone-500 mb-1">Status</label><select id="attStatusInp" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-xs bg-white"><option>ON TIME</option><option>LATE</option><option>HALF DAY</option><option>ON LEAVE</option><option>ABSENT</option></select></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block text-[10px] font-semibold text-stone-500 mb-1">Clock In</label><input id="attInInp" placeholder="e.g. 08:05 am" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-xs" /></div>
+          <div><label class="block text-[10px] font-semibold text-stone-500 mb-1">Clock Out</label><input id="attOutInp" placeholder="e.g. 09:00 pm" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-xs" /></div>
+          <div><label class="block text-[10px] font-semibold text-stone-500 mb-1">Hours</label><input id="attHoursInp" type="number" step="0.1" min="0" value="0" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-xs" /></div>
+        </div>
+        <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('attEditModal')" class="px-4 py-2 rounded-xl border text-xs">Cancel</button><button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold">Save Attendance</button></div>
+      </form>
+    </div>
+  </div>
+
   <div id="roleRenameModal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-sm overflow-hidden">
       <div class="px-5 py-3.5 bg-stone-900 text-white flex justify-between"><h3 class="font-bold text-sm">Rename Role</h3><button onclick="closeModal('roleRenameModal')">&times;</button></div>
@@ -707,19 +731,27 @@
     const PERM_DEFS = [
       { key: 'billing', label: 'Billing / Enter Sales' },
       { key: 'salesView', label: 'View Sales Sheet' },
+      { key: 'salesDelete', label: 'Delete Sales & Void Records' },
+      { key: 'voidBills', label: 'Void / Cancel Bills' },
       { key: 'stockOpen', label: 'Stock: Morning Opening' },
-      { key: 'stockBuyView', label: 'Stock: Manager Bought' },
+      { key: 'stockBuyView', label: 'Stock: Manager Bought & Cost' },
       { key: 'stockRecvView', label: 'Stock: Staff Received' },
       { key: 'stockClose', label: 'Stock: Evening Left' },
-      { key: 'cashDrawer', label: 'Cash Drawer' },
+      { key: 'stockManage', label: 'Stock: Add Tracked Items' },
+      { key: 'cashDrawer', label: 'Cash Drawer (Open / Close)' },
       { key: 'cashHandover', label: 'Handover & Bank Deposit' },
-      { key: 'voidBills', label: 'Void / Cancel Bills' },
       { key: 'leavesView', label: 'View / Apply Leaves' },
       { key: 'approveLeaves', label: 'Approve Staff Leaves' },
       { key: 'approveManagerLeaves', label: 'Approve Manager Leaves' },
+      { key: 'manageAttendance', label: 'Add / Edit / Delete Attendance' },
       { key: 'salaryCredit', label: 'Mark Salary Credited' },
       { key: 'messageRoles', label: 'Send Messages to Roles / All' },
-      { key: 'dashboard', label: 'Owner Profit & Peak Hours' }
+      { key: 'dashboard', label: 'Profit, Yield & Peak Hours' },
+      { key: 'manageInvestments', label: 'Shop Investments & ROI' },
+      { key: 'manageMenu', label: 'Manage Menu (Add / Edit / Delete)' },
+      { key: 'manageShops', label: 'Manage Shops (Add / Edit / Delete)' },
+      { key: 'manageRoles', label: 'Manage Roles & Hierarchy' },
+      { key: 'manageUsers', label: 'Manage Users, Perms & Time Locks' }
     ];
 
     function getIST() {
@@ -948,11 +980,15 @@
       if (currentUser.role === 'admin') return true;
       if (tab === 'billing') return hasPerm('billing');
       if (tab === 'sales') return hasPerm('salesView');
-      if (tab === 'stock') return hasPerm('stockOpen') || hasPerm('stockBuyView') || hasPerm('stockRecvView') || hasPerm('stockClose');
+      if (tab === 'stock') return hasPerm('stockOpen') || hasPerm('stockBuyView') || hasPerm('stockRecvView') || hasPerm('stockClose') || hasPerm('stockManage');
       if (tab === 'cash') return hasPerm('cashDrawer');
       if (tab === 'handover') return hasPerm('cashHandover');
       if (tab === 'attendance' || tab === 'messages') return true;
-      if (tab === 'dashboard') return hasPerm('dashboard');
+      if (tab === 'dashboard') return hasPerm('dashboard') || hasPerm('manageInvestments');
+      if (tab === 'menu') return hasPerm('manageMenu');
+      if (tab === 'shops') return hasPerm('manageShops');
+      if (tab === 'roles') return hasPerm('manageRoles');
+      if (tab === 'users') return hasPerm('manageUsers');
       return false;
     }
     function applyNavPerms() {
@@ -1114,9 +1150,9 @@
           <td class="px-3 py-2 text-center space-x-2"><button onclick="openReceiptModal('${r.billNo}')" class="text-xs font-bold text-amber-700">Print</button>${r.status!=='VOID'&&canVoid?`<button onclick="openVoidModal('${r.billNo}')" class="text-xs font-bold text-red-600">Void</button>`:''}</td>
         </tr>`).join('') : '<tr><td colspan="9" class="px-4 py-8 text-center text-stone-400">No sales recorded yet.</td></tr>';
       const vRows = state.sales.filter(s=>s.shopId===shop.id && s.status==='VOID');
-      document.getElementById('voidLogTableBody').innerHTML = vRows.length ? vRows.map(v=>`<tr><td class="px-3 py-2 font-mono text-red-700">${v.billNo}</td><td class="px-3 py-2">${formatINR(v.total)}</td><td class="px-3 py-2">${v.voidBy}</td><td class="px-3 py-2">${v.voidTime}</td><td class="px-3 py-2">${v.voidReason}</td><td class="px-3 py-2 text-center">${currentUser.role==='admin'?`<button onclick="deleteSaleRecord('${v.billNo}')" class="text-xs font-bold text-red-600">Delete</button>`:'—'}</td></tr>`).join('') : '<tr><td colspan="6" class="px-3 py-5 text-center text-stone-400">No voided bills.</td></tr>';
+      document.getElementById('voidLogTableBody').innerHTML = vRows.length ? vRows.map(v=>`<tr><td class="px-3 py-2 font-mono text-red-700">${v.billNo}</td><td class="px-3 py-2">${formatINR(v.total)}</td><td class="px-3 py-2">${v.voidBy}</td><td class="px-3 py-2">${v.voidTime}</td><td class="px-3 py-2">${v.voidReason}</td><td class="px-3 py-2 text-center">${(currentUser.role==='admin'||hasPerm('salesDelete'))?`<button onclick="deleteSaleRecord('${v.billNo}')" class="text-xs font-bold text-red-600">Delete</button>`:'—'}</td></tr>`).join('') : '<tr><td colspan="6" class="px-3 py-5 text-center text-stone-400">No voided bills.</td></tr>';
     }
-    function deleteSaleRecord(billNo) { if(currentUser.role!=='admin')return; state.sales=state.sales.filter(x=>x.billNo!==billNo); saveState(); renderSalesTab(); showToast('Deleted '+billNo); }
+    function deleteSaleRecord(billNo) { if(currentUser.role!=='admin' && !hasPerm('salesDelete'))return; state.sales=state.sales.filter(x=>x.billNo!==billNo); saveState(); renderSalesTab(); showToast('Deleted '+billNo); }
     function openVoidModal(billNo) { document.getElementById('voidBillTarget').value=billNo; document.getElementById('voidBillNoLabel').textContent=billNo; document.getElementById('voidReason').value=''; openModal('voidModal'); }
     document.getElementById('voidForm').addEventListener('submit', e => {
       e.preventDefault();
@@ -1197,7 +1233,7 @@
       });
       showToast(`Saved & synced Stock_${shop.slug}!`);
     }
-    function openStockItemModal() { document.getElementById('stockItemForm').reset(); openModal('stockItemModal'); }
+    function openStockItemModal() { if(currentUser.role!=='admin' && !hasPerm('stockManage')){ showToast('No permission to add stock items.', true); return; } document.getElementById('stockItemForm').reset(); openModal('stockItemModal'); }
     document.getElementById('stockItemForm').addEventListener('submit', e => {
       e.preventDefault();
       state.stockItems.push({ id:'SI'+Date.now(), name:document.getElementById('siName').value.trim(), unit:document.getElementById('siUnit').value, defaultCost:Number(document.getElementById('siCost').value)||0, expectedYield:Number(document.getElementById('siYield').value)||0 });
@@ -1348,7 +1384,10 @@
       const isAdmin = currentUser.role==='admin';
       const period = document.getElementById('attPeriodFilter').value || 'day';
       const sf = document.getElementById('attStaffFilter');
-      const teamMembers = state.users.filter(u => isAdmin || hasPerm('dashboard') || isSubordinate(currentUser, u));
+      const canManageAtt = isAdmin || hasPerm('manageAttendance');
+      document.getElementById('addAttManualBtn')?.classList.toggle('hidden', !canManageAtt);
+      document.getElementById('attActionTh')?.classList.toggle('hidden', !canManageAtt);
+      const teamMembers = state.users.filter(u => isAdmin || canManageAtt || hasPerm('dashboard') || isSubordinate(currentUser, u));
       sf.classList.toggle('hidden', !isAdmin && !hasPerm('dashboard') && teamMembers.length === 0);
       if (isAdmin || hasPerm('dashboard') || teamMembers.length > 0) {
         const names = [...new Set([currentUser.name, ...teamMembers.map(u=>u.name)])];
@@ -1363,7 +1402,7 @@
       } else sb.classList.add('hidden');
 
       let rows = state.attendance.filter(a => inPeriod(a.date, isAdmin ? period : (currentUser.attScope || 'day')));
-      if (isAdmin || hasPerm('dashboard')) {
+      if (isAdmin || canManageAtt || hasPerm('dashboard')) {
         if (sf.value && sf.value!=='ALL') rows = rows.filter(a=>a.staff===sf.value);
       } else if (teamMembers.length > 0) {
         rows = rows.filter(a => {
@@ -1375,11 +1414,17 @@
       } else {
         rows = rows.filter(a => a.staff===currentUser.name); // Staff sees self only
       }
+      const presentRows = rows.filter(r => r.status !== 'ON LEAVE');
+      const leaveRows = rows.filter(r => r.status === 'ON LEAVE');
       document.getElementById('attStats').innerHTML = `
-        <div class="bg-white rounded-2xl border p-3"><div class="text-xs text-stone-500">Present</div><div class="text-xl font-extrabold">${rows.length}</div></div>
-        <div class="bg-white rounded-2xl border p-3"><div class="text-xs text-stone-500">On Time</div><div class="text-xl font-extrabold text-emerald-700">${rows.filter(r=>r.status==='ON TIME').length}</div></div>
-        <div class="bg-white rounded-2xl border p-3"><div class="text-xs text-stone-500">Late</div><div class="text-xl font-extrabold text-red-600">${rows.filter(r=>r.status==='LATE').length}</div></div>`;
-      document.getElementById('attTableBody').innerHTML = rows.length ? rows.map(a=>`<tr><td class="px-3 py-2">${a.date}</td><td class="px-3 py-2">${a.shopName}</td><td class="px-3 py-2 font-semibold">${a.staff}</td><td class="px-3 py-2 font-mono text-emerald-700">${a.inTime}</td><td class="px-3 py-2 font-mono">${a.outTime||'—'}</td><td class="px-3 py-2 font-bold">${a.hours?a.hours.toFixed(1)+'h':'—'}</td><td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status==='LATE'?'bg-red-100 text-red-700':'bg-emerald-100 text-emerald-800'}">${a.status}</span></td></tr>`).join('') : '<tr><td colspan="7" class="px-4 py-8 text-center text-stone-400">No attendance records in this view.</td></tr>';
+        <div class="bg-white rounded-2xl border p-3"><div class="text-xs text-stone-500">Present</div><div class="text-xl font-extrabold">${presentRows.length}</div></div>
+        <div class="bg-white rounded-2xl border p-3"><div class="text-xs text-stone-500">On Time</div><div class="text-xl font-extrabold text-emerald-700">${presentRows.filter(r=>r.status==='ON TIME').length}</div></div>
+        <div class="bg-white rounded-2xl border p-3"><div class="text-xs text-stone-500">Late</div><div class="text-xl font-extrabold text-red-600">${presentRows.filter(r=>r.status==='LATE').length}</div></div>
+        <div class="bg-white rounded-2xl border p-3"><div class="text-xs text-stone-500">On Leave</div><div class="text-xl font-extrabold text-sky-700">${leaveRows.length}</div></div>`;
+      document.getElementById('attTableBody').innerHTML = rows.length ? rows.map(a=>{
+        const badgeCls = a.status==='ON LEAVE'?'bg-sky-100 text-sky-800':a.status==='HALF DAY'?'bg-amber-100 text-amber-800':(a.status==='LATE'||a.status==='ABSENT')?'bg-red-100 text-red-700':'bg-emerald-100 text-emerald-800';
+        return `<tr><td class="px-3 py-2">${a.date}</td><td class="px-3 py-2">${a.shopName}</td><td class="px-3 py-2 font-semibold">${a.staff}</td><td class="px-3 py-2 font-mono text-emerald-700">${a.inTime}</td><td class="px-3 py-2 font-mono">${a.outTime||'—'}</td><td class="px-3 py-2 font-bold">${a.hours?Number(a.hours).toFixed(1)+'h':'—'}</td><td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${a.status}</span></td>${canManageAtt?`<td class="px-3 py-2 text-right space-x-2"><button onclick="openAttModal('${a.id}')" class="text-xs font-bold text-sky-700">Edit</button><button onclick="deleteAttRecord('${a.id}')" class="text-xs font-bold text-red-600">Delete</button></td>`:''}</tr>`;
+      }).join('') : `<tr><td colspan="${canManageAtt?8:7}" class="px-4 py-8 text-center text-stone-400">No attendance records in this view.</td></tr>`;
 
       // Leaves section hidden unless Owner enables leavesView (or user can approve someone's leaves)
       const showLeaves = isAdmin || hasPerm('leavesView') || hasPerm('approveLeaves') || hasPerm('approveManagerLeaves') || teamMembers.length > 0;
@@ -1392,10 +1437,73 @@
           <tr>
             <td class="px-3 py-2">${l.date}</td><td class="px-3 py-2 font-semibold">${l.staff}</td><td class="px-3 py-2 uppercase text-[10px]">${getRoleLabel(l.role)}</td><td class="px-3 py-2">${l.reason}</td>
             <td class="px-3 py-2 font-bold ${l.status==='Approved'?'text-emerald-700':l.status==='Rejected'?'text-red-600':'text-amber-700'}">${l.status}</td>
-            <td class="px-3 py-2">${l.status==='Pending' && canApproveUserLeave(currentUser, l) ? `<button onclick="decideLeave('${l.id}','Approved')" class="text-emerald-700 font-bold mr-2">Approve</button><button onclick="decideLeave('${l.id}','Rejected')" class="text-red-600 font-bold">Reject</button>` : (l.approvedBy||'—')}</td>
+            <td class="px-3 py-2">${l.status==='Pending' && canApproveUserLeave(currentUser, l) ? `<button onclick="decideLeave('${l.id}','Approved')" class="text-emerald-700 font-bold mr-2">Approve</button><button onclick="decideLeave('${l.id}','Rejected')" class="text-red-600 font-bold">Reject</button>` : l.status==='Approved' && canCancelApprovedLeave(currentUser, l) ? `<span class="text-stone-500 mr-2">${l.approvedBy||'—'}</span><button onclick="cancelApprovedLeave('${l.id}')" class="text-red-600 font-bold">Cancel</button>` : (l.cancelledBy ? `Cancelled by ${l.cancelledBy}` : (l.approvedBy||'—'))}</td>
           </tr>`).join('') : '<tr><td colspan="6" class="px-3 py-4 text-center text-stone-400">No leave requests.</td></tr>';
       }
     }
+    function inputDateFromDMY(dmy) {
+      if (!dmy || !dmy.includes('/')) return '';
+      const [dd, mm, yy] = dmy.split('/');
+      return (yy && mm && dd) ? `${yy}-${mm}-${dd}` : '';
+    }
+    function openAttModal(id) {
+      if (currentUser.role !== 'admin' && !hasPerm('manageAttendance')) { showToast('No permission to manage attendance.', true); return; }
+      const shopSel = document.getElementById('attShopInp');
+      const staffSel = document.getElementById('attStaffInp');
+      shopSel.innerHTML = state.shops.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      staffSel.innerHTML = state.users.map(u => `<option value="${u.id}">${u.name} (${getRoleLabel(u.role)})</option>`).join('');
+      document.getElementById('editAttId').value = id || '';
+      if (id) {
+        const rec = state.attendance.find(a => a.id === id);
+        if (!rec) return;
+        document.getElementById('attModalTitle').textContent = 'Edit Attendance';
+        shopSel.value = rec.shopId || state.shops[0]?.id;
+        const u = state.users.find(x => x.name === rec.staff);
+        if (u) staffSel.value = u.id;
+        document.getElementById('attDateInp').value = inputDateFromDMY(rec.date);
+        document.getElementById('attStatusInp').value = rec.status || 'ON TIME';
+        document.getElementById('attInInp').value = rec.inTime || '';
+        document.getElementById('attOutInp').value = rec.outTime || '';
+        document.getElementById('attHoursInp').value = rec.hours || 0;
+      } else {
+        document.getElementById('attModalTitle').textContent = 'Add Manual Attendance';
+        shopSel.value = activeShopId || state.shops[0]?.id;
+        document.getElementById('attDateInp').value = inputDateFromDMY(TODAY);
+        document.getElementById('attStatusInp').value = 'ON TIME';
+        document.getElementById('attInInp').value = '';
+        document.getElementById('attOutInp').value = '';
+        document.getElementById('attHoursInp').value = 8;
+      }
+      openModal('attEditModal');
+    }
+    document.getElementById('attEditForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('editAttId').value;
+      const sh = getShop(document.getElementById('attShopInp').value) || state.shops[0];
+      const u = state.users.find(x => x.id === document.getElementById('attStaffInp').value);
+      if (!sh || !u) return;
+      const dmy = dmyFromInputDate(document.getElementById('attDateInp').value);
+      const status = document.getElementById('attStatusInp').value;
+      const inTime = document.getElementById('attInInp').value.trim() || (status === 'ON LEAVE' || status === 'ABSENT' ? '—' : '08:00 am');
+      const outTime = document.getElementById('attOutInp').value.trim() || '—';
+      const hours = Number(document.getElementById('attHoursInp').value) || 0;
+      const obj = { id: id || ('AM'+Date.now()), shopId: sh.id, shopName: sh.name, date: dmy, staff: u.name, role: u.role, inTime, inMin: 0, outTime, hours, status, editedBy: currentUser.name };
+      if (id) {
+        const idx = state.attendance.findIndex(a => a.id === id);
+        if (idx >= 0) state.attendance[idx] = { ...state.attendance[idx], ...obj };
+      } else {
+        state.attendance.unshift(obj);
+      }
+      saveState(); closeModal('attEditModal'); renderAttendanceTab();
+      syncToZoho({ action:'appendRow', tabName:'Attendance', row:{ Date:dmy, Shop:sh.name, Staff:u.name, Role:u.role, Clock_In:inTime, Clock_Out:outTime, Hours:hours, Status:status } });
+      showToast(id ? 'Attendance updated!' : 'Manual attendance added!');
+    });
+    function deleteAttRecord(id) {
+      if (currentUser.role !== 'admin' && !hasPerm('manageAttendance')) { showToast('No permission to delete attendance.', true); return; }
+      state.attendance = state.attendance.filter(a => a.id !== id);
+      saveState(); renderAttendanceTab(); showToast('Attendance record deleted.');
+    }
+
     function clockInOut(type) {
       const shop = getShop(); const { date, time, mins } = getIST();
       let rec = state.attendance.find(a=>a.date===date && a.staff===currentUser.name);
@@ -1418,11 +1526,47 @@
       state.leaves.unshift({ id:'L'+Date.now(), userId:currentUser.id, staff:currentUser.name, role:currentUser.role, date:document.getElementById('lvDate').value, reason:document.getElementById('lvReason').value.trim(), status:'Pending', approvedBy:'' });
       saveState(); e.target.reset(); renderAttendanceTab(); showToast('Leave application submitted!');
     });
+    function dmyFromInputDate(val) {
+      if (!val) return TODAY;
+      if (val.includes('/')) return val;
+      const [yy, mm, dd] = val.split('-');
+      return (yy && mm && dd) ? `${dd}/${mm}/${yy}` : val;
+    }
+    function canCancelApprovedLeave(user, leaveRec) {
+      if (!user || !leaveRec || leaveRec.status !== 'Approved') return false;
+      if (user.role === 'admin') return true;
+      const approver = leaveRec.approvedById
+        ? state.users.find(u => u.id === leaveRec.approvedById)
+        : state.users.find(u => u.name === leaveRec.approvedBy);
+      if (!approver || approver.id === user.id) return false;
+      // Only Boss of the Approver (e.g. Area Manager above Manager) or Owner can cancel
+      return isSubordinate(user, approver);
+    }
     function decideLeave(id, status) {
       const l = state.leaves.find(x=>x.id===id); if (!l) return;
-      l.status = status; l.approvedBy = currentUser.name;
-      if (status==='Approved') { const u = state.users.find(x=>x.id===l.userId); if (u) u.leavesUsed = (u.leavesUsed||0)+1; }
-      saveState(); renderAttendanceTab(); showToast(`Leave ${status}!`);
+      l.status = status; l.approvedBy = currentUser.name; l.approvedById = currentUser.id;
+      if (status==='Approved') {
+        const u = state.users.find(x=>x.id===l.userId);
+        if (u) u.leavesUsed = (u.leavesUsed||0)+1;
+        const lvDate = dmyFromInputDate(l.date);
+        const shop = state.shops.find(s => u && (u.shopIds || []).includes(s.id)) || getShop();
+        if (!state.attendance.some(a => a.leaveId === l.id)) {
+          const attRec = { id:'LV_'+l.id, leaveId:l.id, shopId:shop.id, shopName:shop.name, date:lvDate, staff:l.staff, role:l.role, inTime:'—', inMin:0, outTime:'—', hours:0, status:'ON LEAVE' };
+          state.attendance.unshift(attRec);
+          syncToZoho({ action:'appendRow', tabName:'Attendance', row:{ Date:lvDate, Shop:shop.name, Staff:l.staff, Role:l.role, Clock_In:'ON LEAVE', Clock_Out:'—', Hours:0, Status:'ON LEAVE' } });
+        }
+      }
+      saveState(); renderAttendanceTab(); showToast(status==='Approved' ? 'Leave approved & recorded as ON LEAVE in Attendance!' : `Leave ${status}!`);
+    }
+    function cancelApprovedLeave(id) {
+      const l = state.leaves.find(x=>x.id===id); if (!l) return;
+      if (!canCancelApprovedLeave(currentUser, l)) { showToast('Only Owner or the approver\'s boss can cancel an approved leave.', true); return; }
+      l.status = 'Cancelled'; l.cancelledBy = currentUser.name;
+      const u = state.users.find(x=>x.id===l.userId);
+      if (u) u.leavesUsed = Math.max(0, (u.leavesUsed||0) - 1);
+      state.attendance = state.attendance.filter(a => a.leaveId !== l.id);
+      saveState(); renderAttendanceTab();
+      showToast('Approved leave cancelled & removed from Attendance.');
     }
 
     // ---------- OWNER DASHBOARD, YIELD & PEAK HOURS ----------
@@ -1502,9 +1646,9 @@
     function renderInvestmentsROI(shFilter) {
       const card = document.getElementById('ownerInvestmentCard');
       if (!card) return;
-      const isAdmin = currentUser && currentUser.role === 'admin';
-      card.classList.toggle('hidden', !isAdmin);
-      if (!isAdmin) return;
+      const canInv = currentUser && (currentUser.role === 'admin' || hasPerm('manageInvestments'));
+      card.classList.toggle('hidden', !canInv);
+      if (!canInv) return;
 
       const invShopSel = document.getElementById('invShop');
       if (invShopSel) {
