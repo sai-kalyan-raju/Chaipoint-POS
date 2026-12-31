@@ -1130,6 +1130,7 @@
       state.sales.unshift({ billNo, shopId:shop.id, status:'VALID', date, time, hour, staff:currentUser.name, customer:cust, items, itemsSummary, qty, subtotal, discount, total, paymentMode });
       saveState(); clearCart();
       syncToZoho({ action:'appendRow', tabName:`Sales_${shop.slug}`, row:{ Bill_No:billNo, Status:'VALID', Date:date, Time:time, Hour:hour, Staff:currentUser.name, Items:itemsSummary, Qty:qty, Subtotal:subtotal, Discount:discount, Total:total, Payment_Mode:paymentMode, Customer:cust } });
+      syncDashboardSnapshot(shop.id);
       showToast(`Saved ${billNo} (${formatINR(total)})!`);
       if (shouldPrint) openReceiptModal(billNo);
     }
@@ -1275,6 +1276,22 @@
       showToast('Expense logged & synced!');
     });
 
+    function syncDashboardSnapshot(shopId) {
+      const sh = getShop(shopId) || getShop();
+      if (!sh) return;
+      const valid = state.sales.filter(s => s.status !== 'VOID' && s.date === TODAY && s.shopId === sh.id);
+      const rev = valid.reduce((a, s) => a + (Number(s.total) || 0), 0);
+      const otherExp = state.expenses.filter(e => e.date === TODAY && e.shopId === sh.id).reduce((a, e) => a + (Number(e.amount) || 0), 0);
+      const stockBucket = state.dailyStock[`${sh.id}_${TODAY}`] || {};
+      const rawCost = Object.values(stockBucket).reduce((a, v) => a + (Number(v.cost) || 0), 0);
+      const profit = rev - (otherExp + rawCost);
+      syncToZoho({
+        action: 'appendRow',
+        tabName: 'Dashboard',
+        row: { Date: TODAY, Shop: sh.name, Valid_Sales: rev, Raw_Mat_Cost: rawCost, Other_Expenses: otherExp, Net_Profit: profit, Total_Bills: valid.length }
+      });
+    }
+
     // ---------- CASH DRAWER ----------
     function renderCashDrawer() {
       const shop = getShop(); const tw = getTW(); const isAdmin = currentUser.role==='admin';
@@ -1313,6 +1330,7 @@
       const rec = { shopId:shop.id, date:TODAY, opening, expected, actual, diff:actual-expected, by:currentUser.name };
       state.cashClosings.unshift(rec); saveState(); renderCashDrawer();
       syncToZoho({ action:'appendRow', tabName:`Cash_${shop.slug}`, row:{ Date:TODAY, Opening_Float:opening, Cash_Sales:cashSales, Cash_Expenses:cashExp, Expected_Cash:expected, Actual_Cash:actual, Diff:rec.diff, Saved_By:currentUser.name } });
+      syncDashboardSnapshot(shop.id);
       showToast('Cash closing saved & synced!');
     }
 
@@ -1549,8 +1567,11 @@
     }
     document.getElementById('leaveApplyForm').addEventListener('submit', e => {
       e.preventDefault();
-      state.leaves.unshift({ id:'L'+Date.now(), userId:currentUser.id, staff:currentUser.name, role:currentUser.role, date:document.getElementById('lvDate').value, reason:document.getElementById('lvReason').value.trim(), status:'Pending', approvedBy:'' });
-      saveState(); e.target.reset(); renderAttendanceTab(); showToast('Leave application submitted!');
+      const rec = { id:'L'+Date.now(), userId:currentUser.id, staff:currentUser.name, role:currentUser.role, date:document.getElementById('lvDate').value, reason:document.getElementById('lvReason').value.trim(), status:'Pending', approvedBy:'' };
+      state.leaves.unshift(rec);
+      saveState(); e.target.reset(); renderAttendanceTab();
+      syncToZoho({ action:'appendRow', tabName:'Leaves', row:{ Leave_ID:rec.id, Date:dmyFromInputDate(rec.date), Staff:rec.staff, Role:getRoleLabel(rec.role), Reason:rec.reason, Status:'Pending', By:rec.staff } });
+      showToast('Leave application submitted & synced!');
     });
     function dmyFromInputDate(val) {
       if (!val) return TODAY;
@@ -1582,6 +1603,7 @@
           syncToZoho({ action:'appendRow', tabName:'Attendance', row:{ Date:lvDate, Shop:shop.name, Staff:l.staff, Role:l.role, Clock_In:'ON LEAVE', Clock_Out:'—', Hours:0, Status:'ON LEAVE' } });
         }
       }
+      syncToZoho({ action:'appendRow', tabName:'Leaves', row:{ Leave_ID:l.id, Date:dmyFromInputDate(l.date), Staff:l.staff, Role:getRoleLabel(l.role), Reason:l.reason, Status:status, By:currentUser.name } });
       saveState(); renderAttendanceTab(); showToast(status==='Approved' ? 'Leave approved & recorded as ON LEAVE in Attendance!' : `Leave ${status}!`);
     }
     function cancelApprovedLeave(id) {
@@ -1591,6 +1613,7 @@
       const u = state.users.find(x=>x.id===l.userId);
       if (u) u.leavesUsed = Math.max(0, (u.leavesUsed||0) - 1);
       state.attendance = state.attendance.filter(a => a.leaveId !== l.id);
+      syncToZoho({ action:'appendRow', tabName:'Leaves', row:{ Leave_ID:l.id, Date:dmyFromInputDate(l.date), Staff:l.staff, Role:getRoleLabel(l.role), Reason:l.reason, Status:'Cancelled', By:currentUser.name } });
       saveState(); renderAttendanceTab();
       showToast('Approved leave cancelled & removed from Attendance.');
     }
@@ -1823,7 +1846,7 @@
 
     // ---------- MENU / SHOPS / USERS ----------
     function renderMenuAdmin() {
-      document.getElementById('menuAdminTable').innerHTML = state.menu.map(m=>`<tr><td class="px-4 py-3 font-semibold">${m.emoji} ${m.name}</td><td class="px-4 py-3">${m.category}</td><td class="px-4 py-3 text-right font-bold">${formatINR(m.price)}</td><td class="px-4 py-3 text-right space-x-2"><button onclick="openMenuModal('${m.id}')" class="text-xs font-bold text-sky-700">Edit</button><button onclick="state.menu=state.menu.filter(x=>x.id!=='${m.id}');saveState();renderMenuAdmin();" class="text-xs font-bold text-red-600">Delete</button></td></tr>`).join('');
+      document.getElementById('menuAdminTable').innerHTML = state.menu.map(m=>`<tr><td class="px-4 py-3 font-semibold">${m.emoji} ${m.name}</td><td class="px-4 py-3">${m.category}</td><td class="px-4 py-3 text-right font-bold">${formatINR(m.price)}</td><td class="px-4 py-3 text-right space-x-2"><button onclick="openMenuModal('${m.id}')" class="text-xs font-bold text-sky-700">Edit</button><button onclick="deleteMenuItem('${m.id}')" class="text-xs font-bold text-red-600">Delete</button></td></tr>`).join('');
     }
     function openMenuModal(id) {
       document.getElementById('editMenuId').value = id||'';
@@ -1836,7 +1859,16 @@
       const obj = { id:id||'M'+Date.now(), name:document.getElementById('menuName').value.trim(), category:document.getElementById('menuCategory').value, price:Number(document.getElementById('menuPrice').value), emoji:document.getElementById('menuEmoji').value||'☕' };
       if (id) state.menu[state.menu.findIndex(x=>x.id===id)]=obj; else state.menu.push(obj);
       saveState(); closeModal('menuModal'); renderMenuAdmin();
+      syncToZoho({ action:'appendRow', tabName:'Menu', row:{ Item_ID:obj.id, Name:obj.name, Category:obj.category, Price:obj.price, Emoji:obj.emoji, Action:id?'UPDATED':'CREATED', Date:TODAY } });
+      showToast(id?'Menu item updated & synced!':'Menu item added & synced!');
     });
+    function deleteMenuItem(id) {
+      const m = state.menu.find(x=>x.id===id);
+      state.menu = state.menu.filter(x=>x.id!==id);
+      saveState(); renderMenuAdmin();
+      if (m) syncToZoho({ action:'appendRow', tabName:'Menu', row:{ Item_ID:m.id, Name:m.name, Category:m.category, Price:m.price, Emoji:m.emoji, Action:'DELETED', Date:TODAY } });
+      showToast('Menu item deleted & synced!');
+    }
 
     function renderShopsAdmin() {
       document.getElementById('shopsGrid').innerHTML = state.shops.map(s=>`
@@ -1846,7 +1878,13 @@
           <div class="text-[10px] font-mono bg-emerald-50 border border-emerald-200 rounded-xl p-2 text-emerald-900">Sales_${s.slug} • Stock_${s.slug} • Cash_${s.slug} • Void_${s.slug}</div>
         </div>`).join('');
     }
-    function deleteShop(id) { if(state.shops.length<=1)return; state.shops=state.shops.filter(x=>x.id!==id); saveState(); renderShopSelector(); renderShopsAdmin(); }
+    function deleteShop(id) {
+      if(state.shops.length<=1) return;
+      const s = getShop(id);
+      state.shops=state.shops.filter(x=>x.id!==id);
+      saveState(); renderShopSelector(); renderShopsAdmin();
+      if (s) syncToZoho({ action:'appendRow', tabName:'Shops', row:{Shop_ID:s.id,Shop_Name:s.name,Slug:s.slug,Location:s.location,Action:'DELETED',Date:TODAY} });
+    }
     function openShopModal(id) {
       document.getElementById('editShopId').value = id||'';
       if (id) { const s=getShop(id); document.getElementById('shopName').value=s.name; document.getElementById('shopLocation').value=s.location; document.getElementById('shopFooter').value=s.footer||''; document.getElementById('shopUpi').value=s.upiId||''; document.getElementById('shopGst').value=s.gstNo||''; }
@@ -1856,7 +1894,12 @@
     document.getElementById('shopForm').addEventListener('submit', e => {
       e.preventDefault(); const id=document.getElementById('editShopId').value;
       const name=document.getElementById('shopName').value.trim(), location=document.getElementById('shopLocation').value.trim(), footer=document.getElementById('shopFooter').value.trim(), upiId=document.getElementById('shopUpi').value.trim(), gstNo=document.getElementById('shopGst').value.trim();
-      if (id) { Object.assign(getShop(id), {name,location,footer,upiId,gstNo}); }
+      if (id) {
+        const s = getShop(id);
+        Object.assign(s, {name,location,footer,upiId,gstNo});
+        syncToZoho({ action:'appendRow', tabName:'Shops', row:{Shop_ID:s.id,Shop_Name:name,Slug:s.slug,Location:location,Footer:footer,UPI_ID:upiId,GST_No:gstNo,Action:'UPDATED',Date:TODAY} });
+        showToast(`Updated ${name} & synced to Zoho Sheet!`);
+      }
       else {
         const newId='S'+(state.shops.length+1), slug=makeSlug(name);
         state.shops.push({id:newId,name,slug,location,footer,upiId,gstNo,billSeq:0});
@@ -2044,7 +2087,9 @@
       const prev = id ? state.users.find(x=>x.id===id) : null;
       const obj = { id:id||'U'+Date.now(), name:document.getElementById('userFullName').value.trim(), phone:document.getElementById('userPhone').value.trim(), username:document.getElementById('userName').value.trim(), password:document.getElementById('userPass').value, role, shopIds, salesScope:role==='admin'?'all':document.getElementById('userSalesScope').value, attScope:role==='admin'?'year':document.getElementById('userAttScope').value, leaveQuota:Number(document.getElementById('userLeaveQuota').value)||0, leavesUsed:prev?(prev.leavesUsed||0):0, lastSalary:prev?(prev.lastSalary||null):null, reportsTo:role==='admin'?'':(document.getElementById('userReportsTo')?.value||''), perms };
       if (id) state.users[state.users.findIndex(x=>x.id===id)]=obj; else state.users.push(obj);
-      saveState(); closeModal('userModal'); renderUsersAdmin(); showToast('Saved user.');
+      saveState(); closeModal('userModal'); renderUsersAdmin();
+      syncToZoho({ action:'appendRow', tabName:'Users', row:{ User_ID:obj.id, Name:obj.name, Phone:obj.phone||'', Username:obj.username, Role:getRoleLabel(obj.role), Shops:obj.shopIds.join(', '), Boss:formatBossLabel(getBossTarget(obj)), Leave_Quota:obj.leaveQuota, Leaves_Used:obj.leavesUsed, Action:id?'UPDATED':'CREATED', Date:TODAY } });
+      showToast('Saved user & synced to Zoho Sheet!');
     });
   </script>
 </body>
