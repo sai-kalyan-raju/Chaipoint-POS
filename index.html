@@ -421,6 +421,40 @@
           <div id="yieldList" class="space-y-2 text-xs"></div>
         </div>
 
+        <!-- Owner-only Shop Investments & ROI Tracker -->
+        <div id="ownerInvestmentCard" class="hidden bg-white rounded-2xl border border-emerald-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-stone-900 text-sm">Shop Investments & ROI Tracker (All-Time)</h3>
+              <p class="text-xs text-stone-500">Track setup, deposit, equipment, furniture, or other non-stock investments per shop. ROI & pending recovery use all-time net profit.</p>
+            </div>
+          </div>
+          <form id="investmentForm" class="grid grid-cols-1 sm:grid-cols-6 gap-2 bg-stone-50 border border-stone-200 rounded-xl p-3">
+            <select id="invShop" class="rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold"></select>
+            <select id="invCategory" class="rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs">
+              <option>Shop Deposit</option>
+              <option>Equipment / Machinery</option>
+              <option>Furniture & Interior</option>
+              <option>Signboard / Branding</option>
+              <option>License / Legal</option>
+              <option>Other Setup</option>
+            </select>
+            <input id="invAmount" type="number" min="1" required placeholder="Amount (₹)" class="rounded-lg border border-stone-300 px-2.5 py-2 text-xs" />
+            <input id="invDate" type="date" class="rounded-lg border border-stone-300 px-2.5 py-2 text-xs" />
+            <input id="invNote" placeholder="Note (e.g. Tea boiler)" class="rounded-lg border border-stone-300 px-2.5 py-2 text-xs" />
+            <button type="submit" class="rounded-lg bg-emerald-700 text-white font-bold px-3 py-2 text-xs hover:bg-emerald-800">+ Add Investment</button>
+          </form>
+          <div id="invRoiSummary" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          <div class="overflow-x-auto border border-stone-200 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-stone-100 text-stone-600 text-[10px] uppercase">
+                <tr><th class="px-3 py-2">Date</th><th class="px-3 py-2">Shop</th><th class="px-3 py-2">Category</th><th class="px-3 py-2">Note</th><th class="px-3 py-2 text-right">Amount</th><th class="px-3 py-2 text-right">Action</th></tr>
+              </thead>
+              <tbody id="invTableBody" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
           <div class="flex items-center justify-between mb-3">
             <h3 class="font-bold text-stone-900 text-sm">Peak-Hour Sales Analysis (IST)</h3>
@@ -737,6 +771,7 @@
       sales: [],
       dailyStock: {},
       expenses: [],
+      investments: [],
       cashClosings: [],
       handovers: [],
       attendance: [],
@@ -756,6 +791,7 @@
     let state = loadState();
     if (!state.messages) state.messages = [];
     if (!state.customRoles) state.customRoles = [];
+    if (!state.investments) state.investments = [];
     if (!state.roles || !state.roles.length) {
       state.roles = [
         { key:'staff', label:'Staff' },
@@ -1432,6 +1468,9 @@
         <div class="bg-white rounded-2xl border p-4"><div class="text-xs text-stone-500">Net Profit (Est.)</div><div class="text-2xl font-extrabold ${profit>=0?'text-emerald-700':'text-red-700'}">${formatINR(profit)}</div></div>
         <div class="bg-white rounded-2xl border p-4"><div class="text-xs text-stone-500">Total Bills</div><div class="text-2xl font-extrabold text-amber-700">${valid.length}</div></div>`;
 
+      // Owner-only Shop Investments & ROI Tracker
+      renderInvestmentsROI(shFilter);
+
       // Owner-only Yield check
       const yCard = document.getElementById('ownerYieldCard');
       yCard.classList.toggle('hidden', currentUser.role!=='admin');
@@ -1457,6 +1496,105 @@
       const fmt = h => h===12?'12P':h>12?`${h-12}P`:`${h}A`;
       document.getElementById('peakHourBadge').textContent = byH[peakH]>0?`Peak: ${fmt(peakH)} (${formatINR(byH[peakH])})`:'No sales yet';
       document.getElementById('peakHourChart').innerHTML = hours.map(h=>`<div class="flex flex-col items-center justify-end h-full gap-1"><span class="text-[9px] font-bold text-stone-500">${byH[h]>0?'₹'+byH[h]:''}</span><div class="w-full max-w-[30px] rounded-t-lg ${h===peakH&&byH[h]>0?'bg-amber-600':'bg-amber-200'}" style="height:${byH[h]>0?Math.max(8,Math.round(byH[h]/maxH*100)):6}%"></div><span class="text-[10px] font-semibold">${fmt(h)}</span></div>`).join('');
+    }
+
+    // ---------- SHOP INVESTMENTS & ROI TRACKER (OWNER-ONLY) ----------
+    function renderInvestmentsROI(shFilter) {
+      const card = document.getElementById('ownerInvestmentCard');
+      if (!card) return;
+      const isAdmin = currentUser && currentUser.role === 'admin';
+      card.classList.toggle('hidden', !isAdmin);
+      if (!isAdmin) return;
+
+      const invShopSel = document.getElementById('invShop');
+      if (invShopSel) {
+        const prev = invShopSel.value;
+        invShopSel.innerHTML = state.shops.map(s => `<option value="${s.id}" ${s.id===prev?'selected':''}>${s.name}</option>`).join('');
+      }
+      const invDate = document.getElementById('invDate');
+      if (invDate && !invDate.value) {
+        const p = TODAY.split('/');
+        if (p.length === 3) invDate.value = `${p[2]}-${p[1]}-${p[0]}`;
+      }
+
+      const targetShops = (shFilter && shFilter !== 'ALL') ? state.shops.filter(s => s.id === shFilter) : state.shops;
+      const summaryHtml = targetShops.map(sh => {
+        const invested = (state.investments || []).filter(i => i.shopId === sh.id).reduce((a, i) => a + (Number(i.amount) || 0), 0);
+        const allRev = state.sales.filter(s => s.status !== 'VOID' && s.shopId === sh.id).reduce((a, s) => a + (Number(s.total) || 0), 0);
+        const allExp = state.expenses.filter(e => e.shopId === sh.id).reduce((a, e) => a + (Number(e.amount) || 0), 0);
+        let allRaw = 0;
+        Object.entries(state.dailyStock || {}).forEach(([k, items]) => {
+          const [sid] = k.split('_');
+          if (sid === sh.id) allRaw += Object.values(items).reduce((a, v) => a + (Number(v.cost) || 0), 0);
+        });
+        const netProfit = allRev - (allExp + allRaw);
+        const pending = Math.max(0, invested - netProfit);
+        const surplus = netProfit > invested ? netProfit - invested : 0;
+        const roiPct = invested > 0 ? ((netProfit / invested) * 100) : 0;
+        const barPct = invested > 0 ? Math.max(0, Math.min(100, Math.round((netProfit / invested) * 100))) : 0;
+        const recovered = invested > 0 && netProfit >= invested;
+        return `<div class="rounded-xl border ${recovered?'border-emerald-300 bg-emerald-50/60':'border-stone-200 bg-stone-50'} p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-stone-900 text-xs">${sh.name}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${recovered?'bg-emerald-200 text-emerald-900':'bg-amber-100 text-amber-900'}">${invested>0 ? `ROI: ${roiPct.toFixed(1)}%` : 'No Investment Added'}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-[11px]">
+            <div><div class="text-stone-500">Invested</div><div class="font-extrabold text-stone-900">${formatINR(invested)}</div></div>
+            <div><div class="text-stone-500">Net Profit</div><div class="font-extrabold ${netProfit>=0?'text-emerald-700':'text-red-600'}">${formatINR(netProfit)}</div></div>
+            <div><div class="text-stone-500">${recovered?'Extra Profit':'Pending'}</div><div class="font-extrabold ${recovered?'text-emerald-700':'text-amber-700'}">${formatINR(recovered?surplus:pending)}</div></div>
+          </div>
+          ${invested > 0 ? `<div class="w-full h-2 rounded-full bg-stone-200 overflow-hidden"><div class="h-full ${recovered?'bg-emerald-600':'bg-amber-500'}" style="width:${barPct}%"></div></div><div class="text-[10px] font-semibold ${recovered?'text-emerald-800':'text-stone-500'}">${recovered ? '✅ Full investment recovered!' : `${barPct}% recovered — ${formatINR(pending)} left to break even`}</div>` : ''}
+        </div>`;
+      }).join('');
+      document.getElementById('invRoiSummary').innerHTML = summaryHtml || '<p class="text-xs text-stone-400">No shops found.</p>';
+
+      const rows = (state.investments || []).filter(i => !shFilter || shFilter === 'ALL' || i.shopId === shFilter);
+      document.getElementById('invTableBody').innerHTML = rows.length ? rows.map(i => `
+        <tr>
+          <td class="px-3 py-2">${i.date}</td>
+          <td class="px-3 py-2 font-semibold">${i.shopName}</td>
+          <td class="px-3 py-2">${i.category}</td>
+          <td class="px-3 py-2 text-stone-600">${i.note || '—'}</td>
+          <td class="px-3 py-2 text-right font-bold">${formatINR(i.amount)}</td>
+          <td class="px-3 py-2 text-right"><button onclick="deleteInvestment('${i.id}')" class="text-red-600 font-bold text-[11px]">Delete</button></td>
+        </tr>`).join('') : '<tr><td colspan="6" class="px-3 py-5 text-center text-stone-400">No investments added yet.</td></tr>';
+    }
+    const invFormEl = document.getElementById('investmentForm');
+    if (invFormEl) {
+      invFormEl.addEventListener('submit', e => {
+        e.preventDefault();
+        const shId = document.getElementById('invShop').value;
+        const sh = getShop(shId);
+        const amount = Number(document.getElementById('invAmount').value);
+        if (!sh || !amount || amount <= 0) return;
+        const rawDate = document.getElementById('invDate').value;
+        let dateStr = TODAY;
+        if (rawDate && rawDate.includes('-')) {
+          const [yy, mm, dd] = rawDate.split('-');
+          dateStr = `${dd}/${mm}/${yy}`;
+        }
+        const rec = {
+          id: 'INV' + Date.now(),
+          date: dateStr,
+          shopId: sh.id,
+          shopName: sh.name,
+          category: document.getElementById('invCategory').value,
+          note: document.getElementById('invNote').value.trim(),
+          amount
+        };
+        if (!state.investments) state.investments = [];
+        state.investments.unshift(rec);
+        saveState();
+        document.getElementById('invAmount').value = '';
+        document.getElementById('invNote').value = '';
+        renderDashboard();
+        syncToZoho({ action:'appendRow', tabName:'Investments', row:{ Date:rec.date, Shop:rec.shopName, Category:rec.category, Note:rec.note, Amount:rec.amount } });
+        showToast(`Added ${formatINR(amount)} investment for ${sh.name}!`);
+      });
+    }
+    function deleteInvestment(id) {
+      state.investments = (state.investments || []).filter(i => i.id !== id);
+      saveState(); renderDashboard(); showToast('Investment removed.');
     }
 
     // ---------- PERMANENT MESSAGES ----------
@@ -1590,7 +1728,7 @@
           <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
             <button onclick="openSalaryModal('${u.id}')" class="text-xs font-bold text-emerald-700">Credit Salary</button>
             <button onclick="openUserModal('${u.id}')" class="text-xs font-bold text-sky-700">Edit</button>
-            ${u.id!==currentUser.id?`<button onclick="state.users=state.users.filter(x=>x.id!=='${u.id}');state.messages=(state.messages||[]).filter(m=>m.fromId!=='${u.id}'&&m.toKey!=='USER:${u.id}');saveState();renderUsersAdmin();" class="text-xs font-bold text-red-600">Delete</button>`:''}
+            ${u.id!==currentUser.id?`<button onclick="state.users=state.users.filter(x=>x.id!=='${u.id}');saveState();renderUsersAdmin();showToast('User deleted. Their past messages remain visible to receivers.');" class="text-xs font-bold text-red-600">Delete</button>`:''}
           </td>
         </tr>`).join('');
     }
