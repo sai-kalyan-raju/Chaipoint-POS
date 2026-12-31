@@ -95,6 +95,7 @@
           <button data-tab="cash" onclick="switchTab('cash')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">💰 Cash Drawer</button>
           <button data-tab="handover" onclick="switchTab('handover')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">🏦 Handover & Bank</button>
           <button data-tab="attendance" onclick="switchTab('attendance')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">🕒 Attendance</button>
+          <button data-tab="messages" onclick="switchTab('messages')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">💬 Messages</button>
           <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">📈 Owner View</button>
           <button data-tab="menu" onclick="switchTab('menu')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">🍵 Menu</button>
           <button data-tab="shops" onclick="switchTab('shops')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">🏪 Shops</button>
@@ -193,7 +194,7 @@
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs whitespace-nowrap">
               <thead class="bg-stone-100 text-stone-600 uppercase text-[10px]">
-                <tr><th class="px-3 py-2">Bill No</th><th class="px-3 py-2">Amt</th><th class="px-3 py-2">By</th><th class="px-3 py-2">Time</th><th class="px-3 py-2">Reason</th></tr>
+                <tr><th class="px-3 py-2">Bill No</th><th class="px-3 py-2">Amt</th><th class="px-3 py-2">By</th><th class="px-3 py-2">Time</th><th class="px-3 py-2">Reason</th><th class="px-3 py-2 text-center">Del</th></tr>
               </thead>
               <tbody id="voidLogTableBody" class="divide-y divide-stone-100"></tbody>
             </table>
@@ -392,12 +393,19 @@
             <p class="text-xs text-stone-500">Live profit = Valid Sales − Raw Material Cost − Other Expenses.</p>
           </div>
           <div class="flex gap-2">
-            <select id="dashPeriodFilter" onchange="renderDashboard()" class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold">
+            <select id="dashPeriodFilter" onchange="onDashPeriodChange()" class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold">
               <option value="day">Daily (Today)</option>
               <option value="week">Weekly (7 Days)</option>
-              <option value="month">Monthly</option>
+              <option value="month">Select Month</option>
+              <option value="range">Date Range</option>
               <option value="all">All Time</option>
             </select>
+            <input id="dashMonthPick" type="month" onchange="renderDashboard()" class="hidden rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold" />
+            <div id="dashRangeWrap" class="hidden flex items-center gap-1">
+              <input id="dashFromDate" type="date" onchange="renderDashboard()" class="rounded-xl border border-stone-300 bg-white px-2 py-2 text-xs" />
+              <span class="text-xs text-stone-400">to</span>
+              <input id="dashToDate" type="date" onchange="renderDashboard()" class="rounded-xl border border-stone-300 bg-white px-2 py-2 text-xs" />
+            </div>
             <select id="peakShopFilter" onchange="renderDashboard()" class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold"></select>
           </div>
         </div>
@@ -419,6 +427,29 @@
           </div>
           <div id="peakHourChart" class="grid grid-cols-6 sm:grid-cols-12 gap-2 items-end h-44 pt-4"></div>
         </div>
+      </section>
+
+      <!-- TAB: PERMANENT MESSAGES (NO DELETE) -->
+      <section id="tab-messages" class="tab-panel hidden space-y-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-stone-900">Messages Inbox</h2>
+          <p class="text-xs text-stone-500">Permanent message history (cannot be erased — stays until Owner deletes a user).</p>
+        </div>
+        <form id="msgForm" class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-stone-500 mb-1">Send To</label>
+              <select id="msgTo" required class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"></select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[10px] font-semibold text-stone-500 mb-1">Subject</label>
+              <input id="msgSubject" required placeholder="Short title (e.g. Milk Delivery Update)" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+          <textarea id="msgBody" required rows="2" placeholder="Write your message..." class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"></textarea>
+          <div class="flex justify-end"><button type="submit" class="rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 py-2 text-sm">Send Message</button></div>
+        </form>
+        <div id="msgList" class="space-y-2.5"></div>
       </section>
 
       <!-- TAB: MENU -->
@@ -474,6 +505,20 @@
           </div>
         </div>
 
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-stone-900 text-sm">Roles & Reporting Hierarchy</h3>
+              <p class="text-xs text-stone-500">Create or delete custom roles and set who each role reports to (their boss for leave approvals & shop oversight).</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input id="newCustomRoleName" placeholder="New role name..." class="rounded-xl border border-stone-300 px-3 py-2 text-sm" />
+              <select id="newCustomRoleBoss" class="rounded-xl border border-stone-300 px-2.5 py-2 text-xs bg-white"></select>
+              <button onclick="addCustomRole()" class="rounded-xl bg-stone-900 text-white font-bold px-4 py-2 text-xs">+ Add Role</button>
+            </div>
+          </div>
+          <div id="rolesListWrap" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs"></div>
+        </div>
         <div class="flex items-center justify-between">
           <h2 class="text-xl font-extrabold text-stone-900">Users & Permissions</h2>
           <button onclick="openUserModal()" class="rounded-xl bg-amber-600 text-white font-bold px-4 py-2 text-sm">+ Create User</button>
@@ -558,6 +603,7 @@
           <div><label class="block text-[10px] text-stone-500">Att Scope</label><select id="userAttScope" class="w-full rounded-xl border border-stone-300 px-2 py-1.5 text-xs bg-white"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="year">Year</option></select></div>
           <div><label class="block text-[10px] text-stone-500">Annual Leaves</label><input id="userLeaveQuota" type="number" min="0" value="12" class="w-full rounded-xl border border-stone-300 px-2 py-1.5 text-xs" /></div>
         </div>
+        <div id="userBossWrap"><label class="block text-[10px] font-semibold text-stone-500 mb-1">Reports To / Boss (Leave Approval Override)</label><select id="userReportsTo" class="w-full rounded-xl border border-stone-300 px-2.5 py-1.5 text-xs bg-white"></select></div>
         <div id="userShopChecklistWrap"><label class="block text-[11px] font-semibold text-stone-500 mb-1">Allowed Shops</label><div id="userShopCheckboxes" class="grid grid-cols-2 gap-1.5 border rounded-xl p-2.5 bg-stone-50 text-xs"></div></div>
         <div id="userPermWrap"><label class="block text-[11px] font-semibold text-stone-500 mb-1">Permissions</label><div id="userPermCheckboxes" class="grid grid-cols-2 gap-1.5 border rounded-xl p-2.5 bg-amber-50/40 text-xs"></div></div>
         <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('userModal')" class="px-4 py-2 rounded-xl border text-sm">Cancel</button><button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold">Save User</button></div>
@@ -619,7 +665,9 @@
       { key: 'voidBills', label: 'Void / Cancel Bills' },
       { key: 'leavesView', label: 'View / Apply Leaves' },
       { key: 'approveLeaves', label: 'Approve Staff Leaves' },
+      { key: 'approveManagerLeaves', label: 'Approve Manager Leaves' },
       { key: 'salaryCredit', label: 'Mark Salary Credited' },
+      { key: 'messageRoles', label: 'Send Messages to Roles / All' },
       { key: 'dashboard', label: 'Owner Profit & Peak Hours' }
     ];
 
@@ -676,10 +724,16 @@
       handovers: [],
       attendance: [],
       leaves: [],
+      customRoles: [],
+      roleHierarchy: { staff:'ROLE:manager', manager:'ROLE:admin', coadmin:'ROLE:admin', admin:'' },
+      messages: [],
       pendingQueue: []
     };
 
     let state = loadState();
+    if (!state.messages) state.messages = [];
+    if (!state.customRoles) state.customRoles = [];
+    if (!state.roleHierarchy) state.roleHierarchy = { staff:'ROLE:manager', manager:'ROLE:admin', coadmin:'ROLE:admin', admin:'' };
     let currentUser = null, activeShopId = null, activeCategory = 'All', cart = {}, paymentMode = 'Cash';
 
     function loadState() {
@@ -830,7 +884,7 @@
       if (tab === 'stock') return hasPerm('stockOpen') || hasPerm('stockBuyView') || hasPerm('stockRecvView') || hasPerm('stockClose');
       if (tab === 'cash') return hasPerm('cashDrawer');
       if (tab === 'handover') return hasPerm('cashHandover');
-      if (tab === 'attendance') return true;
+      if (tab === 'attendance' || tab === 'messages') return true;
       if (tab === 'dashboard') return hasPerm('dashboard');
       return false;
     }
@@ -866,6 +920,7 @@
       if (tab==='cash') renderCashDrawer();
       if (tab==='handover') renderHandoverTab();
       if (tab==='attendance') renderAttendanceTab();
+      if (tab==='messages') renderMessagesTab();
       if (tab==='dashboard') renderDashboard();
       if (tab==='menu') renderMenuAdmin();
       if (tab==='shops') renderShopsAdmin();
@@ -991,8 +1046,9 @@
           <td class="px-3 py-2 text-center space-x-2"><button onclick="openReceiptModal('${r.billNo}')" class="text-xs font-bold text-amber-700">Print</button>${r.status!=='VOID'&&canVoid?`<button onclick="openVoidModal('${r.billNo}')" class="text-xs font-bold text-red-600">Void</button>`:''}</td>
         </tr>`).join('') : '<tr><td colspan="9" class="px-4 py-8 text-center text-stone-400">No sales recorded yet.</td></tr>';
       const vRows = state.sales.filter(s=>s.shopId===shop.id && s.status==='VOID');
-      document.getElementById('voidLogTableBody').innerHTML = vRows.length ? vRows.map(v=>`<tr><td class="px-3 py-2 font-mono text-red-700">${v.billNo}</td><td class="px-3 py-2">${formatINR(v.total)}</td><td class="px-3 py-2">${v.voidBy}</td><td class="px-3 py-2">${v.voidTime}</td><td class="px-3 py-2">${v.voidReason}</td></tr>`).join('') : '<tr><td colspan="5" class="px-3 py-5 text-center text-stone-400">No voided bills.</td></tr>';
+      document.getElementById('voidLogTableBody').innerHTML = vRows.length ? vRows.map(v=>`<tr><td class="px-3 py-2 font-mono text-red-700">${v.billNo}</td><td class="px-3 py-2">${formatINR(v.total)}</td><td class="px-3 py-2">${v.voidBy}</td><td class="px-3 py-2">${v.voidTime}</td><td class="px-3 py-2">${v.voidReason}</td><td class="px-3 py-2 text-center">${currentUser.role==='admin'?`<button onclick="deleteSaleRecord('${v.billNo}')" class="text-xs font-bold text-red-600">Delete</button>`:'—'}</td></tr>`).join('') : '<tr><td colspan="6" class="px-3 py-5 text-center text-stone-400">No voided bills.</td></tr>';
     }
+    function deleteSaleRecord(billNo) { if(currentUser.role!=='admin')return; state.sales=state.sales.filter(x=>x.billNo!==billNo); saveState(); renderSalesTab(); showToast('Deleted '+billNo); }
     function openVoidModal(billNo) { document.getElementById('voidBillTarget').value=billNo; document.getElementById('voidBillNoLabel').textContent=billNo; document.getElementById('voidReason').value=''; openModal('voidModal'); }
     document.getElementById('voidForm').addEventListener('submit', e => {
       e.preventDefault();
@@ -1136,6 +1192,9 @@
       const totalDeposited = state.handovers.filter(h=>h.type==='DEPOSIT').reduce((a,h)=>a+(h.mgrRecv||0),0);
       const balance = Math.max(0, totalCollected - totalDeposited);
       document.getElementById('managerCashBalanceBadge').textContent = `Cash Held by Manager: ${formatINR(balance)}`;
+      const isStaffOnly = currentUser.role === 'staff';
+      document.getElementById('bankDepositForm').classList.toggle('hidden', isStaffOnly);
+      document.getElementById('handoverStaffForm').classList.toggle('hidden', currentUser.role === 'manager');
       document.getElementById('handoverTableBody').innerHTML = state.handovers.length ? state.handovers.map(h=>`
         <tr><td class="px-3 py-2">${h.date} ${h.time}</td><td class="px-3 py-2 font-bold">${h.type}</td><td class="px-3 py-2">${h.shopName}</td><td class="px-3 py-2">${h.by}</td><td class="px-3 py-2 text-right">${h.staffGave?formatINR(h.staffGave):'—'}</td><td class="px-3 py-2 text-right font-bold text-emerald-700">${h.mgrRecv?formatINR(h.mgrRecv):'—'}</td><td class="px-3 py-2">${h.ref||'Pending'}</td></tr>`).join('') : '<tr><td colspan="7" class="px-4 py-8 text-center text-stone-400">No cash handovers or deposits yet.</td></tr>';
     }
@@ -1158,16 +1217,80 @@
     });
 
     // ---------- ATTENDANCE, LEAVES & RECENT SALARY ----------
+    function getAllRoles() {
+      return [
+        { key:'staff', label:'Staff', builtin:true },
+        { key:'manager', label:'Manager', builtin:true },
+        { key:'coadmin', label:'Co-Admin (Family)', builtin:true },
+        { key:'admin', label:'Owner', builtin:true }
+      ].concat((state.customRoles || []).map(r => ({ ...r, builtin:false })));
+    }
+    function getRoleLabel(key) {
+      const f = getAllRoles().find(r => r.key === key);
+      return f ? f.label : key;
+    }
+    function getBossTarget(user) {
+      if (!user || user.role === 'admin') return '';
+      if (user.reportsTo) return user.reportsTo;
+      return (state.roleHierarchy && state.roleHierarchy[user.role]) || 'ROLE:admin';
+    }
+    function formatBossLabel(target) {
+      if (!target) return 'None (Top Level)';
+      if (target.startsWith('USER:')) {
+        const u = state.users.find(x => x.id === target.slice(5));
+        return u ? `${u.name} (${getRoleLabel(u.role)})` : 'Owner';
+      }
+      if (target.startsWith('ROLE:')) return getRoleLabel(target.slice(5));
+      return target;
+    }
+    function sharesShop(u1, u2) {
+      if (!u1 || !u2) return false;
+      if (u1.role === 'admin') return true;
+      return (u2.shopIds || []).some(sid => (u1.shopIds || []).includes(sid));
+    }
+    function isSubordinate(boss, target) {
+      if (!boss || !target || boss.id === target.id) return false;
+      if (boss.role === 'admin') return true;
+      if (!sharesShop(boss, target)) return false;
+      let curTarget = getBossTarget(target);
+      const seen = new Set();
+      while (curTarget && !seen.has(curTarget)) {
+        seen.add(curTarget);
+        if (curTarget === `USER:${boss.id}`) return true;
+        if (curTarget === `ROLE:${boss.role}`) return true;
+        if (curTarget.startsWith('ROLE:')) {
+          const rKey = curTarget.slice(5);
+          if (rKey === 'admin') break;
+          curTarget = (state.roleHierarchy && state.roleHierarchy[rKey]) || 'ROLE:admin';
+        } else if (curTarget.startsWith('USER:')) {
+          const u = state.users.find(x => x.id === curTarget.slice(5));
+          if (!u || u.role === 'admin') break;
+          curTarget = getBossTarget(u);
+        } else break;
+      }
+      return false;
+    }
+    function canApproveUserLeave(approver, leaveRec) {
+      if (!approver || !leaveRec) return false;
+      if (approver.role === 'admin') return true;
+      const reqUser = state.users.find(u => u.id === leaveRec.userId);
+      if (reqUser && reqUser.id === approver.id) return false;
+      if (reqUser && isSubordinate(approver, reqUser)) return true;
+      if (leaveRec.role === 'manager') return !!approver.perms?.approveManagerLeaves;
+      if (leaveRec.role === 'staff') return !!approver.perms?.approveLeaves && (!reqUser || sharesShop(approver, reqUser));
+      return !!approver.perms?.approveManagerLeaves;
+    }
+
     function renderAttendanceTab() {
       const isAdmin = currentUser.role==='admin';
-      const isMgr = currentUser.role==='manager';
       const period = document.getElementById('attPeriodFilter').value || 'day';
       const sf = document.getElementById('attStaffFilter');
-      sf.classList.toggle('hidden', !isAdmin && !hasPerm('dashboard'));
-      if (isAdmin || hasPerm('dashboard')) {
-        const names = [...new Set(state.users.map(u=>u.name))];
+      const teamMembers = state.users.filter(u => isAdmin || hasPerm('dashboard') || isSubordinate(currentUser, u));
+      sf.classList.toggle('hidden', !isAdmin && !hasPerm('dashboard') && teamMembers.length === 0);
+      if (isAdmin || hasPerm('dashboard') || teamMembers.length > 0) {
+        const names = [...new Set([currentUser.name, ...teamMembers.map(u=>u.name)])];
         const prev = sf.value || 'ALL';
-        sf.innerHTML = `<option value="ALL">All Staff</option>` + names.map(n=>`<option value="${n}" ${n===prev?'selected':''}>${n}</option>`).join('');
+        sf.innerHTML = `<option value="ALL">${isAdmin||hasPerm('dashboard')?'All Staff':'My Team + Me'}</option>` + names.map(n=>`<option value="${n}" ${n===prev?'selected':''}>${n}</option>`).join('');
       }
       // Show ONLY most recent credited salary to the logged-in user
       const sb = document.getElementById('mySalaryBanner');
@@ -1179,8 +1302,13 @@
       let rows = state.attendance.filter(a => inPeriod(a.date, isAdmin ? period : (currentUser.attScope || 'day')));
       if (isAdmin || hasPerm('dashboard')) {
         if (sf.value && sf.value!=='ALL') rows = rows.filter(a=>a.staff===sf.value);
-      } else if (isMgr) {
-        rows = rows.filter(a => a.date===TODAY && a.role==='staff'); // Manager sees staff today only, never other managers
+      } else if (teamMembers.length > 0) {
+        rows = rows.filter(a => {
+          if (a.staff === currentUser.name) return true;
+          const u = state.users.find(x => x.name === a.staff);
+          return a.date === TODAY && u && isSubordinate(currentUser, u);
+        });
+        if (sf.value && sf.value!=='ALL') rows = rows.filter(a=>a.staff===sf.value);
       } else {
         rows = rows.filter(a => a.staff===currentUser.name); // Staff sees self only
       }
@@ -1190,19 +1318,18 @@
         <div class="bg-white rounded-2xl border p-3"><div class="text-xs text-stone-500">Late</div><div class="text-xl font-extrabold text-red-600">${rows.filter(r=>r.status==='LATE').length}</div></div>`;
       document.getElementById('attTableBody').innerHTML = rows.length ? rows.map(a=>`<tr><td class="px-3 py-2">${a.date}</td><td class="px-3 py-2">${a.shopName}</td><td class="px-3 py-2 font-semibold">${a.staff}</td><td class="px-3 py-2 font-mono text-emerald-700">${a.inTime}</td><td class="px-3 py-2 font-mono">${a.outTime||'—'}</td><td class="px-3 py-2 font-bold">${a.hours?a.hours.toFixed(1)+'h':'—'}</td><td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status==='LATE'?'bg-red-100 text-red-700':'bg-emerald-100 text-emerald-800'}">${a.status}</span></td></tr>`).join('') : '<tr><td colspan="7" class="px-4 py-8 text-center text-stone-400">No attendance records in this view.</td></tr>';
 
-      // Leaves section hidden unless Owner enables leavesView
-      const showLeaves = isAdmin || hasPerm('leavesView');
+      // Leaves section hidden unless Owner enables leavesView (or user can approve someone's leaves)
+      const showLeaves = isAdmin || hasPerm('leavesView') || hasPerm('approveLeaves') || hasPerm('approveManagerLeaves') || teamMembers.length > 0;
       document.getElementById('leavesSection').classList.toggle('hidden', !showLeaves);
       if (showLeaves) {
         const rem = Math.max(0, (Number(currentUser.leaveQuota)||0) - (Number(currentUser.leavesUsed)||0));
         document.getElementById('myLeaveBalanceText').textContent = `Used: ${currentUser.leavesUsed||0} | Remaining: ${rem} of ${currentUser.leaveQuota||0} (${getIST().year})`;
-        const canApprove = isAdmin || hasPerm('approveLeaves');
-        const lRows = canApprove ? state.leaves : state.leaves.filter(l=>l.staff===currentUser.name);
+        const lRows = state.leaves.filter(l => isAdmin || l.userId === currentUser.id || canApproveUserLeave(currentUser, l));
         document.getElementById('leavesTableBody').innerHTML = lRows.length ? lRows.map(l=>`
           <tr>
-            <td class="px-3 py-2">${l.date}</td><td class="px-3 py-2 font-semibold">${l.staff}</td><td class="px-3 py-2 uppercase text-[10px]">${l.role}</td><td class="px-3 py-2">${l.reason}</td>
+            <td class="px-3 py-2">${l.date}</td><td class="px-3 py-2 font-semibold">${l.staff}</td><td class="px-3 py-2 uppercase text-[10px]">${getRoleLabel(l.role)}</td><td class="px-3 py-2">${l.reason}</td>
             <td class="px-3 py-2 font-bold ${l.status==='Approved'?'text-emerald-700':l.status==='Rejected'?'text-red-600':'text-amber-700'}">${l.status}</td>
-            <td class="px-3 py-2">${l.status==='Pending' && canApprove && (isAdmin || l.role!=='manager') ? `<button onclick="decideLeave('${l.id}','Approved')" class="text-emerald-700 font-bold mr-2">Approve</button><button onclick="decideLeave('${l.id}','Rejected')" class="text-red-600 font-bold">Reject</button>` : (l.approvedBy||'—')}</td>
+            <td class="px-3 py-2">${l.status==='Pending' && canApproveUserLeave(currentUser, l) ? `<button onclick="decideLeave('${l.id}','Approved')" class="text-emerald-700 font-bold mr-2">Approve</button><button onclick="decideLeave('${l.id}','Rejected')" class="text-red-600 font-bold">Reject</button>` : (l.approvedBy||'—')}</td>
           </tr>`).join('') : '<tr><td colspan="6" class="px-3 py-4 text-center text-stone-400">No leave requests.</td></tr>';
       }
     }
@@ -1236,11 +1363,34 @@
     }
 
     // ---------- OWNER DASHBOARD, YIELD & PEAK HOURS ----------
+    function onDashPeriodChange() {
+      const p = document.getElementById('dashPeriodFilter').value;
+      document.getElementById('dashMonthPick').classList.toggle('hidden', p !== 'month');
+      document.getElementById('dashRangeWrap').classList.toggle('hidden', p !== 'range');
+      renderDashboard();
+    }
+    function dashDateMatch(dmy, period) {
+      if (period === 'month') {
+        const mv = document.getElementById('dashMonthPick').value;
+        if (!mv) return inPeriod(dmy, 'month');
+        const [yy, mm] = mv.split('-');
+        return String(dmy).endsWith(`/${mm}/${yy}`);
+      }
+      if (period === 'range') {
+        const f = document.getElementById('dashFromDate').value;
+        const t = document.getElementById('dashToDate').value;
+        const dt = parseDMY(dmy).getTime();
+        if (f && dt < new Date(f + 'T00:00:00').getTime()) return false;
+        if (t && dt > new Date(t + 'T23:59:59').getTime()) return false;
+        return true;
+      }
+      return inPeriod(dmy, period);
+    }
     function renderDashboard() {
       const period = document.getElementById('dashPeriodFilter').value || 'day';
       const shFilter = document.getElementById('peakShopFilter').value || 'ALL';
-      const valid = state.sales.filter(s=>s.status!=='VOID' && inPeriod(s.date, period) && (shFilter==='ALL'||s.shopId===shFilter));
-      const exps = state.expenses.filter(e=>inPeriod(e.date, period) && (shFilter==='ALL'||e.shopId===shFilter));
+      const valid = state.sales.filter(s=>s.status!=='VOID' && dashDateMatch(s.date, period) && (shFilter==='ALL'||s.shopId===shFilter));
+      const exps = state.expenses.filter(e=>dashDateMatch(e.date, period) && (shFilter==='ALL'||e.shopId===shFilter));
       let rawCost = 0;
       Object.entries(state.dailyStock).forEach(([k, items]) => {
         const [sid, dt] = k.split('_');
@@ -1281,6 +1431,60 @@
       document.getElementById('peakHourBadge').textContent = byH[peakH]>0?`Peak: ${fmt(peakH)} (${formatINR(byH[peakH])})`:'No sales yet';
       document.getElementById('peakHourChart').innerHTML = hours.map(h=>`<div class="flex flex-col items-center justify-end h-full gap-1"><span class="text-[9px] font-bold text-stone-500">${byH[h]>0?'₹'+byH[h]:''}</span><div class="w-full max-w-[30px] rounded-t-lg ${h===peakH&&byH[h]>0?'bg-amber-600':'bg-amber-200'}" style="height:${byH[h]>0?Math.max(8,Math.round(byH[h]/maxH*100)):6}%"></div><span class="text-[10px] font-semibold">${fmt(h)}</span></div>`).join('');
     }
+
+    // ---------- PERMANENT MESSAGES ----------
+    function renderMessagesTab() {
+      const sel = document.getElementById('msgTo');
+      const isAdmin = currentUser.role === 'admin';
+      const canMsgRoles = isAdmin || hasPerm('messageRoles');
+      const others = state.users.filter(u => u.id !== currentUser.id);
+      if (canMsgRoles) {
+        const roleOpts = `<option value="ROLE:ALL">Everyone (All Roles)</option>` +
+          getAllRoles().filter(r => r.key !== 'admin' || isAdmin).map(r => `<option value="ROLE:${r.key}">All ${r.label}</option>`).join('');
+        const userOpts = others.map(u => `<option value="USER:${u.id}">${u.name} (${getRoleLabel(u.role)})</option>`).join('');
+        sel.innerHTML = `<optgroup label="Broadcast to Roles">${roleOpts}</optgroup><optgroup label="Specific Person">${userOpts}</optgroup>`;
+      } else {
+        const bossTarget = getBossTarget(currentUser);
+        const myBosses = others.filter(u => u.role === 'admin' || isSubordinate(u, currentUser) || `USER:${u.id}` === bossTarget || `ROLE:${u.role}` === bossTarget);
+        const specificOthers = others.filter(u => !myBosses.some(b => b.id === u.id));
+        let html = '';
+        if (myBosses.length) html += `<optgroup label="My Managers / Boss">${myBosses.map(u => `<option value="USER:${u.id}">${u.name} (${getRoleLabel(u.role)})</option>`).join('')}</optgroup>`;
+        if (specificOthers.length) html += `<optgroup label="Specific Person">${specificOthers.map(u => `<option value="USER:${u.id}">${u.name} (${getRoleLabel(u.role)})</option>`).join('')}</optgroup>`;
+        sel.innerHTML = html || `<option value="ROLE:admin">Owner</option>`;
+      }
+      const visible = (state.messages || []).filter(m =>
+        isAdmin ||
+        m.fromId === currentUser.id ||
+        m.toKey === `USER:${currentUser.id}` ||
+        m.toKey === `ROLE:${currentUser.role}` ||
+        m.toKey === 'ROLE:ALL'
+      );
+      document.getElementById('msgList').innerHTML = visible.length ? visible.map(m => `
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-stone-900">${m.subject}</span>
+            <span class="text-stone-400">${m.date} ${m.time}</span>
+          </div>
+          <div class="text-[11px] text-amber-800 font-medium">From: ${m.fromName} → To: ${m.toLabel}</div>
+          <p class="text-sm text-stone-700 pt-1">${m.body}</p>
+        </div>`).join('') : '<div class="bg-white rounded-2xl border border-stone-200 p-8 text-center text-stone-400 text-sm">No messages yet.</div>';
+    }
+    document.getElementById('msgForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const sel = document.getElementById('msgTo');
+      const { date, time } = getIST();
+      const rec = {
+        id:'MSG'+Date.now(), date, time,
+        fromId:currentUser.id, fromName:currentUser.name,
+        toKey:sel.value, toLabel:sel.options[sel.selectedIndex]?.text || sel.value,
+        subject:document.getElementById('msgSubject').value.trim(),
+        body:document.getElementById('msgBody').value.trim()
+      };
+      state.messages.unshift(rec);
+      saveState(); e.target.reset(); renderMessagesTab();
+      syncToZoho({ action:'appendRow', tabName:'Messages', row:rec });
+      showToast('Message sent!');
+    });
 
     // ---------- MENU / SHOPS / USERS ----------
     function renderMenuAdmin() {
@@ -1349,18 +1553,62 @@
       document.getElementById('cfgEveningStart').value = state.settings.eveningStart;
       document.getElementById('cfgEveningEnd').value = state.settings.eveningEnd;
       document.getElementById('cfgResetLeaves').checked = !!state.settings.autoResetLeavesJan1;
+      renderRolesManager();
       document.getElementById('usersAdminTable').innerHTML = state.users.map(u=>`
         <tr>
           <td class="px-4 py-3"><div class="font-bold">${u.name}</div><div class="text-xs text-stone-500">${u.username}${u.phone?' • '+u.phone:''}</div></td>
-          <td class="px-4 py-3 uppercase text-xs font-bold">${u.role}</td>
+          <td class="px-4 py-3"><div class="uppercase text-xs font-bold">${getRoleLabel(u.role)}</div>${u.role!=='admin'?`<div class="text-[10px] text-stone-500">Boss: ${formatBossLabel(getBossTarget(u))}</div>`:''}</td>
           <td class="px-4 py-3 text-xs">${u.role==='admin'?'All':u.shopIds.join(', ')}</td>
           <td class="px-4 py-3 text-xs">${u.leavesUsed||0} / ${u.leaveQuota||0}</td>
           <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
             <button onclick="openSalaryModal('${u.id}')" class="text-xs font-bold text-emerald-700">Credit Salary</button>
             <button onclick="openUserModal('${u.id}')" class="text-xs font-bold text-sky-700">Edit</button>
-            ${u.id!==currentUser.id?`<button onclick="state.users=state.users.filter(x=>x.id!=='${u.id}');saveState();renderUsersAdmin();" class="text-xs font-bold text-red-600">Delete</button>`:''}
+            ${u.id!==currentUser.id?`<button onclick="state.users=state.users.filter(x=>x.id!=='${u.id}');state.messages=(state.messages||[]).filter(m=>m.fromId!=='${u.id}'&&m.toKey!=='USER:${u.id}');saveState();renderUsersAdmin();" class="text-xs font-bold text-red-600">Delete</button>`:''}
           </td>
         </tr>`).join('');
+    }
+    function buildBossOptions(selected, excludeRoleKey) {
+      const roles = getAllRoles().filter(r => r.key !== excludeRoleKey);
+      const roleOpts = roles.map(r => `<option value="ROLE:${r.key}" ${selected===`ROLE:${r.key}`?'selected':''}>Role: ${r.label}</option>`).join('');
+      const userOpts = state.users.map(u => `<option value="USER:${u.id}" ${selected===`USER:${u.id}`?'selected':''}>Person: ${u.name} (${getRoleLabel(u.role)})</option>`).join('');
+      return roleOpts + (userOpts ? `<optgroup label="Specific Person">${userOpts}</optgroup>` : '');
+    }
+    function renderRolesManager() {
+      const bossSel = document.getElementById('newCustomRoleBoss');
+      if (bossSel) bossSel.innerHTML = buildBossOptions('ROLE:admin', '');
+      const wrap = document.getElementById('rolesListWrap');
+      if (!wrap) return;
+      wrap.innerHTML = getAllRoles().filter(r => r.key !== 'admin').map(r => {
+        const bossVal = (state.roleHierarchy && state.roleHierarchy[r.key]) || 'ROLE:admin';
+        const usedCount = state.users.filter(u => u.role === r.key).length;
+        return `<div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-stone-50 border border-stone-200">
+          <div><span class="font-bold text-stone-900">${r.label}</span> <span class="text-[10px] text-stone-400">(${usedCount} user${usedCount===1?'':'s'})</span>${!r.builtin?' <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-semibold">Custom</span>':''}</div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] text-stone-500">Boss:</span>
+            <select onchange="updateRoleBoss('${r.key}', this.value)" class="rounded-lg border border-stone-300 px-2 py-1 text-[11px] bg-white">${buildBossOptions(bossVal, r.key)}</select>
+            ${!r.builtin ? `<button onclick="deleteCustomRole('${r.key}')" class="text-[11px] font-bold text-red-600 px-1.5">Delete</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function updateRoleBoss(roleKey, bossTarget) {
+      if (!state.roleHierarchy) state.roleHierarchy = {};
+      state.roleHierarchy[roleKey] = bossTarget;
+      saveState(); renderUsersAdmin(); showToast(`Updated boss for ${getRoleLabel(roleKey)}!`);
+    }
+    function deleteCustomRole(roleKey) {
+      const assigned = state.users.filter(u => u.role === roleKey);
+      if (assigned.length > 0) {
+        showToast(`Reassign ${assigned.length} user(s) from "${getRoleLabel(roleKey)}" before deleting.`, true);
+        return;
+      }
+      state.customRoles = (state.customRoles || []).filter(r => r.key !== roleKey);
+      if (state.roleHierarchy) {
+        delete state.roleHierarchy[roleKey];
+        Object.keys(state.roleHierarchy).forEach(k => { if (state.roleHierarchy[k] === `ROLE:${roleKey}`) state.roleHierarchy[k] = 'ROLE:admin'; });
+      }
+      saveState(); renderUsersAdmin(); populateRoleDropdown();
+      showToast(`Deleted custom role.`);
     }
     function openSalaryModal(id) {
       const u = state.users.find(x=>x.id===id); if (!u) return;
@@ -1373,10 +1621,30 @@
       u.lastSalary = { amount:Number(document.getElementById('salAmt').value), date:TODAY, note:document.getElementById('salNote').value.trim()||'Salary Credited' };
       saveState(); closeModal('salaryModal'); showToast(`Marked salary credited for ${u.name}!`);
     });
+    function addCustomRole() {
+      const name = document.getElementById('newCustomRoleName').value.trim();
+      if (!name) return;
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+      if (!slug) return;
+      if (getAllRoles().find(r=>r.key===slug)) { showToast(`Role "${name}" already exists.`, true); return; }
+      const boss = document.getElementById('newCustomRoleBoss')?.value || 'ROLE:admin';
+      state.customRoles.push({ key:slug, label:name });
+      if (!state.roleHierarchy) state.roleHierarchy = {};
+      state.roleHierarchy[slug] = boss;
+      saveState(); document.getElementById('newCustomRoleName').value='';
+      renderRolesManager(); populateRoleDropdown();
+      showToast(`Created role "${name}" (Reports to ${formatBossLabel(boss)})!`);
+    }
+    function populateRoleDropdown() {
+      const sel = document.getElementById('userRole');
+      const cur = sel.value || 'staff';
+      sel.innerHTML = getAllRoles().map(r=>`<option value="${r.key}" ${r.key===cur?'selected':''}>${r.label}</option>`).join('');
+    }
     function applyRolePreset() {
       const r = document.getElementById('userRole').value;
       document.getElementById('userShopChecklistWrap').classList.toggle('hidden', r==='admin');
       document.getElementById('userPermWrap').classList.toggle('hidden', r==='admin');
+      document.getElementById('userBossWrap').classList.toggle('hidden', r==='admin');
       document.querySelectorAll('.perm-chk').forEach(c => {
         if (r==='coadmin') c.checked = true;
         else if (r==='manager') c.checked = ['billing','salesView','stockOpen','stockBuyView','cashDrawer','cashHandover','voidBills','approveLeaves','dashboard'].includes(c.value);
@@ -1384,6 +1652,7 @@
       });
     }
     function openUserModal(id) {
+      populateRoleDropdown();
       document.getElementById('editUserId').value = id||'';
       let sh=[], pr={};
       if (id) {
@@ -1394,11 +1663,17 @@
         document.getElementById('userAttScope').value=u.attScope||'day'; document.getElementById('userLeaveQuota').value=u.leaveQuota??12;
         sh=u.shopIds||[]; pr=u.perms||{};
       } else { document.getElementById('userForm').reset(); document.getElementById('userRole').value='staff'; document.getElementById('userLeaveQuota').value=12; }
+      const rSel = document.getElementById('userReportsTo');
+      if (rSel) {
+        const curBoss = id ? (state.users.find(x=>x.id===id)?.reportsTo || '') : '';
+        rSel.innerHTML = `<option value="" ${curBoss===''?'selected':''}>Follow Role Setting (Default)</option>` + buildBossOptions(curBoss, '');
+      }
       document.getElementById('userShopCheckboxes').innerHTML = state.shops.map(s=>`<label class="flex items-center gap-1.5"><input type="checkbox" class="shop-chk accent-amber-600" value="${s.id}" ${sh.includes(s.id)?'checked':''}/>${s.name}</label>`).join('');
       document.getElementById('userPermCheckboxes').innerHTML = PERM_DEFS.map(p=>`<label class="flex items-center gap-1.5"><input type="checkbox" class="perm-chk accent-amber-600" value="${p.key}" ${pr[p.key]?'checked':''}/>${p.label}</label>`).join('');
       const r=document.getElementById('userRole').value;
       document.getElementById('userShopChecklistWrap').classList.toggle('hidden', r==='admin');
       document.getElementById('userPermWrap').classList.toggle('hidden', r==='admin');
+      document.getElementById('userBossWrap').classList.toggle('hidden', r==='admin');
       openModal('userModal');
     }
     document.getElementById('userForm').addEventListener('submit', e => {
@@ -1408,7 +1683,7 @@
       if (role!=='admin' && !shopIds.length) { showToast('Pick at least 1 shop', true); return; }
       const perms = {}; PERM_DEFS.forEach(p=>perms[p.key] = role==='admin' ? true : !!document.querySelector(`.perm-chk[value="${p.key}"]`)?.checked);
       const prev = id ? state.users.find(x=>x.id===id) : null;
-      const obj = { id:id||'U'+Date.now(), name:document.getElementById('userFullName').value.trim(), phone:document.getElementById('userPhone').value.trim(), username:document.getElementById('userName').value.trim(), password:document.getElementById('userPass').value, role, shopIds, salesScope:role==='admin'?'all':document.getElementById('userSalesScope').value, attScope:role==='admin'?'year':document.getElementById('userAttScope').value, leaveQuota:Number(document.getElementById('userLeaveQuota').value)||0, leavesUsed:prev?(prev.leavesUsed||0):0, lastSalary:prev?(prev.lastSalary||null):null, perms };
+      const obj = { id:id||'U'+Date.now(), name:document.getElementById('userFullName').value.trim(), phone:document.getElementById('userPhone').value.trim(), username:document.getElementById('userName').value.trim(), password:document.getElementById('userPass').value, role, shopIds, salesScope:role==='admin'?'all':document.getElementById('userSalesScope').value, attScope:role==='admin'?'year':document.getElementById('userAttScope').value, leaveQuota:Number(document.getElementById('userLeaveQuota').value)||0, leavesUsed:prev?(prev.leavesUsed||0):0, lastSalary:prev?(prev.lastSalary||null):null, reportsTo:role==='admin'?'':(document.getElementById('userReportsTo')?.value||''), perms };
       if (id) state.users[state.users.findIndex(x=>x.id===id)]=obj; else state.users.push(obj);
       saveState(); closeModal('userModal'); renderUsersAdmin(); showToast('Saved user.');
     });
