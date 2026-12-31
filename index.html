@@ -88,18 +88,19 @@
       </div>
 
       <div class="bg-stone-800/90 border-t border-stone-700/80">
-        <nav class="max-w-7xl mx-auto px-3 sm:px-5 flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5">
-          <button data-tab="billing" onclick="switchTab('billing')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">🧾 Billing</button>
-          <button data-tab="sales" onclick="switchTab('sales')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">📊 Sales</button>
-          <button data-tab="stock" onclick="switchTab('stock')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">📦 Stock & Exp</button>
-          <button data-tab="cash" onclick="switchTab('cash')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">💰 Cash Drawer</button>
-          <button data-tab="handover" onclick="switchTab('handover')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">🏦 Handover & Bank</button>
-          <button data-tab="attendance" onclick="switchTab('attendance')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">🕒 Attendance</button>
-          <button data-tab="messages" onclick="switchTab('messages')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">💬 Messages</button>
-          <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">📈 Owner View</button>
-          <button data-tab="menu" onclick="switchTab('menu')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">🍵 Menu</button>
-          <button data-tab="shops" onclick="switchTab('shops')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">🏪 Shops</button>
-          <button data-tab="users" onclick="switchTab('users')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">👥 Access</button>
+        <nav class="max-w-7xl mx-auto px-3 sm:px-5 flex items-center gap-1 overflow-x-auto sm:flex-wrap no-scrollbar py-1.5">
+          <button data-tab="billing" onclick="switchTab('billing')" class="nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold">🧾 Billing</button>
+          <button data-tab="sales" onclick="switchTab('sales')" class="nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold">📊 Sales</button>
+          <button data-tab="stock" onclick="switchTab('stock')" class="nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold">📦 Stock & Exp</button>
+          <button data-tab="cash" onclick="switchTab('cash')" class="nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold">💰 Cash Drawer</button>
+          <button data-tab="handover" onclick="switchTab('handover')" class="nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold">🏦 Handover & Bank</button>
+          <button data-tab="attendance" onclick="switchTab('attendance')" class="nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold">🕒 Attendance</button>
+          <button data-tab="messages" onclick="switchTab('messages')" class="nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold">💬 Messages</button>
+          <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold">📈 Owner View</button>
+          <button data-tab="menu" onclick="switchTab('menu')" class="nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold">🍵 Menu</button>
+          <button data-tab="shops" onclick="switchTab('shops')" class="nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold">🏪 Shops</button>
+          <button data-tab="roles" onclick="switchTab('roles')" class="nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold">🛡️ Roles</button>
+          <button data-tab="users" onclick="switchTab('users')" class="nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold">👥 Access</button>
         </nav>
       </div>
     </header>
@@ -475,6 +476,24 @@
         <div id="shopsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </section>
 
+      <!-- TAB: DEDICATED ROLES & REPORTING HIERARCHY -->
+      <section id="tab-roles" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-stone-900">Roles & Reporting Hierarchy</h2>
+              <p class="text-xs text-stone-500 mt-0.5">Add new roles, rename or delete existing roles (including Co-Admin, Manager & Staff), and set each role's Boss for leave approvals and shop oversight.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="newCustomRoleName" placeholder="New role name..." class="rounded-xl border border-stone-300 px-3 py-2 text-sm" />
+              <select id="newCustomRoleBoss" class="rounded-xl border border-stone-300 px-2.5 py-2 text-xs bg-white"></select>
+              <button onclick="addCustomRole()" class="rounded-xl bg-amber-600 text-white font-bold px-4 py-2 text-xs">+ Add Role</button>
+            </div>
+          </div>
+          <div id="rolesListWrap" class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs"></div>
+        </div>
+      </section>
+
       <!-- TAB: ACCESS, TIME LOCKS, PASSWORD, SALARY & LEAVE SETTINGS -->
       <section id="tab-users" class="tab-panel hidden space-y-4">
         <div class="bg-white rounded-2xl border border-amber-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -505,20 +524,7 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="font-bold text-stone-900 text-sm">Roles & Reporting Hierarchy</h3>
-              <p class="text-xs text-stone-500">Add, rename, or delete roles (including Co-Admin, Manager & Staff) and set each role's boss for leave approvals.</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <input id="newCustomRoleName" placeholder="New role name..." class="rounded-xl border border-stone-300 px-3 py-2 text-sm" />
-              <select id="newCustomRoleBoss" class="rounded-xl border border-stone-300 px-2.5 py-2 text-xs bg-white"></select>
-              <button onclick="addCustomRole()" class="rounded-xl bg-stone-900 text-white font-bold px-4 py-2 text-xs">+ Add Role</button>
-            </div>
-          </div>
-          <div id="rolesListWrap" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs"></div>
-        </div>
+
         <div class="flex items-center justify-between">
           <h2 class="text-xl font-extrabold text-stone-900">Users & Permissions</h2>
           <button onclick="openUserModal()" class="rounded-xl bg-amber-600 text-white font-bold px-4 py-2 text-sm">+ Create User</button>
@@ -937,7 +943,7 @@
       document.getElementById('tab-'+tab)?.classList.remove('hidden');
       document.querySelectorAll('.nav-btn').forEach(b => {
         if (!tabAllowed(b.dataset.tab)) { b.classList.add('hidden'); return; }
-        b.className = 'nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold ' + (b.dataset.tab===tab ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:bg-stone-700');
+        b.className = 'nav-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold ' + (b.dataset.tab===tab ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:bg-stone-700');
       });
       if (tab==='billing') { renderCategories(); renderMenuGrid(); renderCart(); }
       if (tab==='sales') renderSalesTab();
@@ -949,6 +955,7 @@
       if (tab==='dashboard') renderDashboard();
       if (tab==='menu') renderMenuAdmin();
       if (tab==='shops') renderShopsAdmin();
+      if (tab==='roles') renderRolesManager();
       if (tab==='users') renderUsersAdmin();
     }
 
@@ -1605,8 +1612,8 @@
           <div><span class="font-bold text-stone-900">${r.label}</span> <span class="text-[10px] text-stone-400">(${usedCount} user${usedCount===1?'':'s'})</span>${r.protected?' <span class="text-[10px] bg-stone-200 text-stone-700 px-1.5 py-0.5 rounded font-semibold">Protected</span>':''}</div>
           <div class="flex items-center gap-1.5">
             ${!r.protected ? `<span class="text-[10px] text-stone-500">Boss:</span><select onchange="updateRoleBoss('${r.key}', this.value)" class="rounded-lg border border-stone-300 px-2 py-1 text-[11px] bg-white">${buildBossOptions(bossVal, r.key)}</select>` : ''}
-            <button onclick="openRenameRoleModal('${r.key}')" class="text-[11px] font-bold text-sky-700 px-1.5">Edit</button>
-            ${!r.protected ? `<button onclick="deleteRole('${r.key}')" class="text-[11px] font-bold text-red-600 px-1.5">Delete</button>` : ''}
+            <button onclick="openRenameRoleModal('${r.key}')" class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-700 hover:bg-sky-100">Edit</button>
+            ${!r.protected ? `<button onclick="deleteRole('${r.key}')" class="px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-[11px] font-bold text-red-600 hover:bg-red-100">Delete</button>` : ''}
           </div>
         </div>`;
       }).join('');
