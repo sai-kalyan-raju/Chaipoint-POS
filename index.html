@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChaiPoint POS — Multi-Shop Tea & Food Management</title>
+  <title>Chai Ka Adda POS — Multi-Shop Tea & Food Management</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,7 +50,7 @@
     <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-amber-100 overflow-hidden">
       <div class="bg-gradient-to-r from-amber-700 to-orange-600 px-6 py-7 text-white text-center">
         <div class="w-14 h-14 mx-auto rounded-2xl bg-white/20 flex items-center justify-center text-3xl mb-3 shadow-inner">☕</div>
-        <h1 class="text-2xl font-extrabold tracking-tight">ChaiPoint POS</h1>
+        <h1 class="text-2xl font-extrabold tracking-tight">Chai Ka Adda POS</h1>
         <p class="text-amber-100 text-sm mt-1">Billing · Stock & Expense · Cash Drawer · Permissions</p>
       </div>
       <div class="p-6 space-y-5">
@@ -85,7 +85,7 @@
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center text-lg shrink-0">☕</div>
           <div class="min-w-0">
-            <div class="font-bold text-sm sm:text-base leading-tight truncate">ChaiPoint POS</div>
+            <div class="font-bold text-sm sm:text-base leading-tight truncate">Chai Ka Adda POS</div>
             <div id="activeUserLabel" class="text-[11px] text-stone-300 truncate">Admin</div>
           </div>
         </div>
@@ -879,8 +879,8 @@
         eveningEnd: '23:59'
       },
       shops: [
-        { id: 'S1', name: 'ChaiPoint - Main Market', slug: 'Main_Market', location: 'Main Market, Raipur', footer: 'Thank you! Visit again.', billSeq: 4 },
-        { id: 'S2', name: 'ChaiPoint - Station Road', slug: 'Station_Road', location: 'Station Road, Raipur', footer: 'Fresh Chai Always!', billSeq: 2 }
+        { id: 'S1', name: 'Chai Ka Adda - Ram Nagar', slug: 'Ram_Nagar', location: 'Ram Nagar, Near Neelam Medicals, Bhilai', footer: 'Thank you! Visit again.', billSeq: 0 },
+        { id: 'S2', name: 'Chai Ka Adda - Power House', slug: 'Power_House', location: 'Link Road, Bhilai', footer: 'Fresh Chai Always!', billSeq: 0 }
       ],
       menu: [
         { id: 'M1', name: 'Masala Chai', category: 'Tea', price: 15, emoji: '☕' },
@@ -940,7 +940,7 @@
       ]
     };
 
-    const STORAGE_KEY = 'chaipoint_pos_v2';
+    const STORAGE_KEY = 'chaikaadda_pos_v3';
     let state = loadState();
     if (!state.settings || !state.settings.morningStart) state.settings = { workerUrl: 'https://chaipoint-api.sairaju-workspace.workers.dev',
         morningStart: '05:00', morningCutoff: '08:00', eveningStart: '20:00', eveningEnd: '23:59' };
@@ -1788,13 +1788,41 @@
               <h3 class="font-extrabold text-stone-900 mt-1">${s.name}</h3>
               <p class="text-xs text-stone-500">📍 ${s.location}</p>
             </div>
-            <button onclick="openShopModal('${s.id}')" class="text-xs font-bold text-sky-700 hover:underline">Edit</button>
+            <div class="flex items-center gap-2">
+              <button onclick="openShopModal('${s.id}')" class="text-xs font-bold text-sky-700 hover:underline">Edit</button>
+              <button onclick="deleteShop('${s.id}')" class="text-xs font-bold text-red-600 hover:underline">Delete</button>
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-1.5 text-[10px] font-mono bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-emerald-900">
             <div>Sales_${s.slug}</div><div>Stock_${s.slug}</div>
             <div>Cash_${s.slug}</div><div>Void_${s.slug}</div>
+            <div class="col-span-2">Attendance_${s.slug}</div>
           </div>
+          <button onclick="syncShopTabsNow('${s.id}')" class="w-full rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 text-xs transition">
+            Sync 5 Tabs to Zoho Sheet
+          </button>
         </div>`).join('');
+    }
+    async function syncShopTabsNow(id) {
+      const s = getShop(id);
+      if (!s) return;
+      showToast(`Creating 5 tabs for ${s.slug} in Zoho Sheet...`);
+      const res = await syncToZoho({ action: 'createShopTabs', slug: s.slug });
+      if (res && res.ok) {
+        showToast(`Created 5 tabs for ${s.name} in Zoho Sheet!`);
+      } else {
+        showToast('Zoho sync failed — check Sheet Setup Test Connection.', true);
+      }
+    }
+    function deleteShop(id) {
+      if (state.shops.length <= 1) { showToast('Keep at least 1 shop.', true); return; }
+      const s = getShop(id);
+      state.shops = state.shops.filter(x => x.id !== id);
+      if (activeShopId === id) activeShopId = state.shops[0].id;
+      saveState();
+      renderShopSelector();
+      renderShopsAdmin();
+      showToast('Removed ' + (s ? s.name : id));
     }
     function openShopModal(id) {
       document.getElementById('editShopId').value = id||'';
