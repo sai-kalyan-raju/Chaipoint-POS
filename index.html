@@ -509,7 +509,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="font-bold text-stone-900 text-sm">Roles & Reporting Hierarchy</h3>
-              <p class="text-xs text-stone-500">Create or delete custom roles and set who each role reports to (their boss for leave approvals & shop oversight).</p>
+              <p class="text-xs text-stone-500">Add, rename, or delete roles (including Co-Admin, Manager & Staff) and set each role's boss for leave approvals.</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <input id="newCustomRoleName" placeholder="New role name..." class="rounded-xl border border-stone-300 px-3 py-2 text-sm" />
@@ -607,6 +607,17 @@
         <div id="userShopChecklistWrap"><label class="block text-[11px] font-semibold text-stone-500 mb-1">Allowed Shops</label><div id="userShopCheckboxes" class="grid grid-cols-2 gap-1.5 border rounded-xl p-2.5 bg-stone-50 text-xs"></div></div>
         <div id="userPermWrap"><label class="block text-[11px] font-semibold text-stone-500 mb-1">Permissions</label><div id="userPermCheckboxes" class="grid grid-cols-2 gap-1.5 border rounded-xl p-2.5 bg-amber-50/40 text-xs"></div></div>
         <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('userModal')" class="px-4 py-2 rounded-xl border text-sm">Cancel</button><button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold">Save User</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="roleRenameModal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-stone-900 text-white flex justify-between"><h3 class="font-bold text-sm">Rename Role</h3><button onclick="closeModal('roleRenameModal')">&times;</button></div>
+      <form id="roleRenameForm" class="p-5 space-y-3">
+        <input type="hidden" id="renameRoleKey" />
+        <div><label class="block text-[10px] font-semibold text-stone-500 mb-1">Role Display Name</label><input id="renameRoleInput" required placeholder="Enter new role name" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm" /></div>
+        <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('roleRenameModal')" class="px-4 py-2 rounded-xl border text-xs">Cancel</button><button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold">Save Name</button></div>
       </form>
     </div>
   </div>
@@ -724,6 +735,12 @@
       handovers: [],
       attendance: [],
       leaves: [],
+      roles: [
+        { key:'staff', label:'Staff' },
+        { key:'manager', label:'Manager' },
+        { key:'coadmin', label:'Co-Admin (Family)' },
+        { key:'admin', label:'Owner' }
+      ],
       customRoles: [],
       roleHierarchy: { staff:'ROLE:manager', manager:'ROLE:admin', coadmin:'ROLE:admin', admin:'' },
       messages: [],
@@ -733,6 +750,14 @@
     let state = loadState();
     if (!state.messages) state.messages = [];
     if (!state.customRoles) state.customRoles = [];
+    if (!state.roles || !state.roles.length) {
+      state.roles = [
+        { key:'staff', label:'Staff' },
+        { key:'manager', label:'Manager' },
+        { key:'coadmin', label:'Co-Admin (Family)' },
+        { key:'admin', label:'Owner' }
+      ].concat(state.customRoles.filter(c => !['staff','manager','coadmin','admin'].includes(c.key)));
+    }
     if (!state.roleHierarchy) state.roleHierarchy = { staff:'ROLE:manager', manager:'ROLE:admin', coadmin:'ROLE:admin', admin:'' };
     let currentUser = null, activeShopId = null, activeCategory = 'All', cart = {}, paymentMode = 'Cash';
 
@@ -1218,12 +1243,7 @@
 
     // ---------- ATTENDANCE, LEAVES & RECENT SALARY ----------
     function getAllRoles() {
-      return [
-        { key:'staff', label:'Staff', builtin:true },
-        { key:'manager', label:'Manager', builtin:true },
-        { key:'coadmin', label:'Co-Admin (Family)', builtin:true },
-        { key:'admin', label:'Owner', builtin:true }
-      ].concat((state.customRoles || []).map(r => ({ ...r, builtin:false })));
+      return (state.roles || []).map(r => ({ ...r, protected: r.key === 'admin' }));
     }
     function getRoleLabel(key) {
       const f = getAllRoles().find(r => r.key === key);
@@ -1578,37 +1598,59 @@
       if (bossSel) bossSel.innerHTML = buildBossOptions('ROLE:admin', '');
       const wrap = document.getElementById('rolesListWrap');
       if (!wrap) return;
-      wrap.innerHTML = getAllRoles().filter(r => r.key !== 'admin').map(r => {
+      wrap.innerHTML = getAllRoles().map(r => {
         const bossVal = (state.roleHierarchy && state.roleHierarchy[r.key]) || 'ROLE:admin';
         const usedCount = state.users.filter(u => u.role === r.key).length;
         return `<div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-stone-50 border border-stone-200">
-          <div><span class="font-bold text-stone-900">${r.label}</span> <span class="text-[10px] text-stone-400">(${usedCount} user${usedCount===1?'':'s'})</span>${!r.builtin?' <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-semibold">Custom</span>':''}</div>
+          <div><span class="font-bold text-stone-900">${r.label}</span> <span class="text-[10px] text-stone-400">(${usedCount} user${usedCount===1?'':'s'})</span>${r.protected?' <span class="text-[10px] bg-stone-200 text-stone-700 px-1.5 py-0.5 rounded font-semibold">Protected</span>':''}</div>
           <div class="flex items-center gap-1.5">
-            <span class="text-[10px] text-stone-500">Boss:</span>
-            <select onchange="updateRoleBoss('${r.key}', this.value)" class="rounded-lg border border-stone-300 px-2 py-1 text-[11px] bg-white">${buildBossOptions(bossVal, r.key)}</select>
-            ${!r.builtin ? `<button onclick="deleteCustomRole('${r.key}')" class="text-[11px] font-bold text-red-600 px-1.5">Delete</button>` : ''}
+            ${!r.protected ? `<span class="text-[10px] text-stone-500">Boss:</span><select onchange="updateRoleBoss('${r.key}', this.value)" class="rounded-lg border border-stone-300 px-2 py-1 text-[11px] bg-white">${buildBossOptions(bossVal, r.key)}</select>` : ''}
+            <button onclick="openRenameRoleModal('${r.key}')" class="text-[11px] font-bold text-sky-700 px-1.5">Edit</button>
+            ${!r.protected ? `<button onclick="deleteRole('${r.key}')" class="text-[11px] font-bold text-red-600 px-1.5">Delete</button>` : ''}
           </div>
         </div>`;
       }).join('');
     }
+    function openRenameRoleModal(roleKey) {
+      const r = (state.roles || []).find(x => x.key === roleKey);
+      if (!r) return;
+      document.getElementById('renameRoleKey').value = roleKey;
+      document.getElementById('renameRoleInput').value = r.label;
+      openModal('roleRenameModal');
+    }
+    document.getElementById('roleRenameForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const key = document.getElementById('renameRoleKey').value;
+      const newLabel = document.getElementById('renameRoleInput').value.trim();
+      if (!newLabel) return;
+      const r = (state.roles || []).find(x => x.key === key);
+      if (r) r.label = newLabel;
+      const cr = (state.customRoles || []).find(x => x.key === key);
+      if (cr) cr.label = newLabel;
+      saveState(); closeModal('roleRenameModal'); renderUsersAdmin(); populateRoleDropdown();
+      showToast(`Renamed role to "${newLabel}"!`);
+    });
     function updateRoleBoss(roleKey, bossTarget) {
       if (!state.roleHierarchy) state.roleHierarchy = {};
       state.roleHierarchy[roleKey] = bossTarget;
       saveState(); renderUsersAdmin(); showToast(`Updated boss for ${getRoleLabel(roleKey)}!`);
     }
-    function deleteCustomRole(roleKey) {
+    function deleteRole(roleKey) {
+      if (roleKey === 'admin') { showToast('Owner role cannot be deleted.', true); return; }
       const assigned = state.users.filter(u => u.role === roleKey);
       if (assigned.length > 0) {
         showToast(`Reassign ${assigned.length} user(s) from "${getRoleLabel(roleKey)}" before deleting.`, true);
         return;
       }
+      const label = getRoleLabel(roleKey);
+      state.roles = (state.roles || []).filter(r => r.key !== roleKey);
       state.customRoles = (state.customRoles || []).filter(r => r.key !== roleKey);
       if (state.roleHierarchy) {
         delete state.roleHierarchy[roleKey];
         Object.keys(state.roleHierarchy).forEach(k => { if (state.roleHierarchy[k] === `ROLE:${roleKey}`) state.roleHierarchy[k] = 'ROLE:admin'; });
       }
       saveState(); renderUsersAdmin(); populateRoleDropdown();
-      showToast(`Deleted custom role.`);
+      showToast(`Deleted role "${label}".`);
     }
     function openSalaryModal(id) {
       const u = state.users.find(x=>x.id===id); if (!u) return;
@@ -1628,6 +1670,8 @@
       if (!slug) return;
       if (getAllRoles().find(r=>r.key===slug)) { showToast(`Role "${name}" already exists.`, true); return; }
       const boss = document.getElementById('newCustomRoleBoss')?.value || 'ROLE:admin';
+      if (!state.roles) state.roles = [];
+      state.roles.push({ key:slug, label:name });
       state.customRoles.push({ key:slug, label:name });
       if (!state.roleHierarchy) state.roleHierarchy = {};
       state.roleHierarchy[slug] = boss;
