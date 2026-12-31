@@ -584,7 +584,7 @@
         <input type="hidden" id="editMenuId" />
         <input id="menuName" required placeholder="Item name" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm" />
         <div class="grid grid-cols-2 gap-2">
-          <select id="menuCategory" class="rounded-xl border border-stone-300 px-3 py-2 text-sm bg-white"><option>Tea</option><option>Coffee</option><option>Snacks</option><option>Food</option><option>Cold</option></select>
+          <input id="menuCategory" list="menuCategoryList" required placeholder="Category (type or pick)" class="rounded-xl border border-stone-300 px-3 py-2 text-sm bg-white" /><datalist id="menuCategoryList"><option value="Tea"></option><option value="Coffee"></option><option value="Snacks"></option><option value="Food"></option><option value="Cold"></option></datalist>
           <input id="menuPrice" type="number" min="1" required placeholder="Price (₹)" class="rounded-xl border border-stone-300 px-3 py-2 text-sm" />
         </div>
         <input id="menuEmoji" value="☕" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm" />
@@ -1852,6 +1852,11 @@
       document.getElementById('editMenuId').value = id||'';
       if (id) { const m=state.menu.find(x=>x.id===id); document.getElementById('menuName').value=m.name; document.getElementById('menuCategory').value=m.category; document.getElementById('menuPrice').value=m.price; document.getElementById('menuEmoji').value=m.emoji; }
       else document.getElementById('menuForm').reset();
+      const dl = document.getElementById('menuCategoryList');
+      if (dl) {
+        const cats = [...new Set(['Tea','Coffee','Snacks','Food','Cold', ...state.menu.map(m => m.category).filter(Boolean)])];
+        dl.innerHTML = cats.map(c => `<option value="${c}"></option>`).join('');
+      }
       openModal('menuModal');
     }
     document.getElementById('menuForm').addEventListener('submit', e => {
