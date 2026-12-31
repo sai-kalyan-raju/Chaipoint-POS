@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChaiPoint POS — Multi-Shop Tea & Food Management</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: #f8f5f0; color: #1f2937; }
+    .tap-card { transition: transform 0.1s ease, box-shadow 0.15s ease; }
+    .tap-card:active { transform: scale(0.97); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 58mm Thermal Receipt Print Styles */
+    @media print {
+      body * { visibility: hidden !important; }
+      #receiptPrintArea, #receiptPrintArea * { visibility: visible !important; }
+      #receiptPrintArea {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 58mm !important;
+        max-width: 58mm !important;
+        margin: 0 !important;
+        padding: 4mm 3mm !important;
+        background: #fff !important;
+        color: #000 !important;
+        font-family: 'Courier New', monospace !important;
+        font-size: 11px !important;
+        line-height: 1.35 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      @page { size: 58mm auto; margin: 0; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 right-4 z-[120] hidden max-w-sm rounded-xl bg-gray-900 text-white px-4 py-3 text-sm font-medium shadow-xl transition-all"></div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-amber-50 via-orange-50 to-stone-100">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-amber-100 overflow-hidden">
+      <div class="bg-gradient-to-r from-amber-700 to-orange-600 px-6 py-7 text-white text-center">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-white/20 flex items-center justify-center text-3xl mb-3 shadow-inner">☕</div>
+        <h1 class="text-2xl font-extrabold tracking-tight">ChaiPoint POS</h1>
+        <p class="text-amber-100 text-sm mt-1">Billing · Stock & Expense · Cash Drawer · Permissions</p>
+      </div>
+      <div class="p-6 space-y-5">
+        <form id="loginForm" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Username</label>
+            <input id="loginUser" type="text" required autocomplete="off" placeholder="admin, manager, ramesh, suresh"
+              class="w-full rounded-xl border border-gray-300 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">PIN / Password</label>
+            <input id="loginPass" type="password" required placeholder="Enter PIN or password"
+              class="w-full rounded-xl border border-gray-300 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500" />
+          </div>
+          <p id="loginError" class="text-sm text-red-600 font-medium hidden"></p>
+          <button type="submit"
+            class="w-full rounded-xl bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white font-bold py-3.5 text-base shadow-md transition">
+            Sign In
+          </button>
+        </form>
+
+        <div class="border-t border-gray-100 pt-4">
+          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2.5 text-center">Quick Demo Roles (Tap to Test)</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="quickLogin('admin','admin123')"
+              class="rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-900 transition">
+              👑 Owner (Admin)<br><span class="font-normal text-amber-700">Full Access · All Shops</span>
+            </button>
+            <button type="button" onclick="quickLogin('manager','2222')"
+              class="rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 px-3 py-2 text-xs font-semibold text-purple-900 transition">
+              🧑‍💼 Manager<br><span class="font-normal text-purple-700">Stock Buy + Sales (All)</span>
+            </button>
+            <button type="button" onclick="quickLogin('ramesh','1234')"
+              class="rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 text-xs font-semibold text-emerald-900 transition">
+              👤 Ramesh (Staff)<br><span class="font-normal text-emerald-700">Shop 1 · Last 10 Today</span>
+            </button>
+            <button type="button" onclick="quickLogin('suresh','5678')"
+              class="rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3 py-2 text-xs font-semibold text-sky-900 transition">
+              👤 Suresh (Staff)<br><span class="font-normal text-sky-700">Shop 2 · Last 10 Today</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-40 bg-stone-900 text-white shadow-md">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center text-lg shrink-0">☕</div>
+          <div class="min-w-0">
+            <div class="font-bold text-sm sm:text-base leading-tight truncate">ChaiPoint POS</div>
+            <div id="activeUserLabel" class="text-[11px] text-stone-300 truncate">Admin</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select id="shopSelector" onchange="onShopChange(this.value)"
+            class="bg-stone-800 border border-stone-700 text-white text-xs sm:text-sm font-medium rounded-xl px-2.5 sm:px-3 py-2 max-w-[165px] sm:max-w-[240px] focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </select>
+          <button onclick="logout()"
+            class="rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 px-3 py-2 text-xs font-semibold text-stone-200 transition shrink-0">
+            Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="bg-stone-800/90 border-t border-stone-700/80">
+        <nav class="max-w-7xl mx-auto px-3 sm:px-5 flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5" id="mainNav">
+          <button data-tab="billing" onclick="switchTab('billing')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">🧾 Billing</button>
+          <button data-tab="sales" onclick="switchTab('sales')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">📊 Sales Sheet</button>
+          <button data-tab="stock" onclick="switchTab('stock')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">📦 Stock & Expenses</button>
+          <button data-tab="cash" onclick="switchTab('cash')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">💰 Cash Drawer</button>
+          <button data-tab="attendance" onclick="switchTab('attendance')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">🕒 Attendance</button>
+          <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">📈 Owner & Peak Hrs</button>
+          <button data-tab="menu" onclick="switchTab('menu')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">🍵 Menu</button>
+          <button data-tab="shops" onclick="switchTab('shops')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">🏪 Shops</button>
+          <button data-tab="users" onclick="switchTab('users')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">👥 Access</button>
+          <button data-tab="setup" onclick="switchTab('setup')" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">🔗 Sheet Setup</button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Owner Time-Lock Alert Banner -->
+    <div id="ownerAlertBanner" class="hidden max-w-7xl w-full mx-auto px-3 sm:px-5 pt-3">
+      <div class="bg-red-50 border border-red-300 text-red-900 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+        <div class="text-xs sm:text-sm font-semibold" id="ownerAlertText"></div>
+        <button onclick="dismissOwnerAlert()" class="text-xs font-bold px-3 py-1 rounded-lg bg-red-600 text-white hover:bg-red-700">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6 pb-24 lg:pb-8">
+
+      <!-- TAB: BILLING / POS -->
+      <section id="tab-billing" class="tab-panel">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-7 xl:col-span-8 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="relative flex-1">
+                <input id="menuSearch" type="text" oninput="renderMenuGrid()" placeholder="Search tea, samosa, maggi..."
+                  class="w-full rounded-xl bg-white border border-stone-200 pl-4 pr-4 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div id="categoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+            </div>
+            <div id="menuGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+          </div>
+
+          <div class="lg:col-span-5 xl:col-span-4">
+            <div id="billCard" class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden sticky top-[120px]">
+              <div class="bg-stone-900 text-white px-4 py-3.5 flex items-center justify-between">
+                <div>
+                  <h2 class="font-bold text-base">Current Bill</h2>
+                  <p id="billShopSubtitle" class="text-[11px] text-amber-300">Shop 1</p>
+                </div>
+                <button onclick="clearCart()" class="text-xs font-medium text-stone-300 hover:text-white px-2 py-1 rounded-lg hover:bg-stone-800 transition">Clear</button>
+              </div>
+              <div id="cartItemsList" class="divide-y divide-stone-100 max-h-[290px] overflow-y-auto px-4 py-2">
+                <div class="py-10 text-center text-stone-400 text-sm">Tap any tea or food item<br>to add it to the bill</div>
+              </div>
+              <div class="border-t border-stone-200 bg-stone-50 p-4 space-y-3">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-stone-500 mb-1">Discount (₹)</label>
+                    <input id="billDiscount" type="number" min="0" value="0" oninput="renderCart()"
+                      class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-stone-500 mb-1">Customer Phone (Opt.)</label>
+                    <input id="billCustomer" type="tel" placeholder="98765..."
+                      class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-stone-500 mb-1.5">Payment Mode</label>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="setPaymentMode('Cash')" id="pay-Cash" class="pay-btn py-2 rounded-xl text-xs font-bold border transition">💵 Cash</button>
+                    <button type="button" onclick="setPaymentMode('UPI')" id="pay-UPI" class="pay-btn py-2 rounded-xl text-xs font-bold border transition">📱 UPI</button>
+                    <button type="button" onclick="setPaymentMode('Card')" id="pay-Card" class="pay-btn py-2 rounded-xl text-xs font-bold border transition">💳 Card</button>
+                  </div>
+                </div>
+                <div class="space-y-1 pt-1 text-sm">
+                  <div class="flex justify-between text-stone-600">
+                    <span>Subtotal</span>
+                    <span id="billSubtotal" class="font-medium">₹0</span>
+                  </div>
+                  <div class="flex justify-between text-stone-600 hidden" id="discountRow">
+                    <span>Discount</span>
+                    <span id="billDiscountDisplay" class="font-medium text-emerald-700">-₹0</span>
+                  </div>
+                  <div class="flex justify-between text-lg font-extrabold text-stone-900 pt-1 border-t border-stone-200">
+                    <span>Grand Total</span>
+                    <span id="billTotal">₹0</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                  <button onclick="completeSale(false)"
+                    class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 text-sm shadow-sm transition">
+                    Save Sale
+                  </button>
+                  <button onclick="completeSale(true)"
+                    class="rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 text-sm shadow-sm transition">
+                    Save & Print 🖨️
+                  </button>
+                </div>
+                <p class="text-[11px] text-center text-stone-400">Saved strictly to this shop's dedicated sheet tab (IST auto timestamp).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="mobileCartBar" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-stone-900 text-white px-4 py-3 flex items-center justify-between shadow-2xl border-t border-stone-700 hidden">
+          <div>
+            <div class="text-xs text-stone-300"><span id="mobCartCount">0</span> items</div>
+            <div class="text-lg font-extrabold" id="mobCartTotal">₹0</div>
+          </div>
+          <button onclick="document.getElementById('billCard').scrollIntoView({behavior:'smooth'})"
+            class="rounded-xl bg-amber-500 text-stone-950 font-bold px-5 py-2.5 text-sm">
+            View Bill & Pay
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB: SALES SHEET -->
+      <section id="tab-sales" class="tab-panel hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-stone-900">Dedicated Sheet: <span id="salesSheetTabName" class="text-amber-700 font-mono text-lg"></span></h2>
+            <p id="salesScopeNotice" class="text-sm text-stone-500">All bills for this shop only — zero mixing across locations.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="exportCsvBtn" onclick="exportCurrentShopCSV()" class="rounded-xl bg-white border border-stone-300 hover:bg-stone-50 px-4 py-2 text-xs sm:text-sm font-semibold text-stone-700 shadow-sm transition">
+              ⬇ Download Shop CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="salesSummaryCards"></div>
+
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm whitespace-nowrap">
+              <thead class="bg-stone-900 text-stone-100 text-[11px] uppercase tracking-wider">
+                <tr>
+                  <th class="px-3 py-3">Bill No</th>
+                  <th class="px-3 py-3">Status</th>
+                  <th class="px-3 py-3">Date</th>
+                  <th class="px-3 py-3">Time</th>
+                  <th class="px-3 py-3">Staff</th>
+                  <th class="px-3 py-3">Items</th>
+                  <th class="px-3 py-3 text-right">Total</th>
+                  <th class="px-3 py-3">Pay</th>
+                  <th class="px-3 py-3 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="salesTableBody" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Void / Cancelled Bill Log -->
+        <div class="bg-white rounded-2xl border border-red-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-red-50 border-b border-red-100 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-red-900 text-sm">Void / Cancelled Bill Log — <span id="voidSheetTabName" class="font-mono"></span></h3>
+              <p class="text-[11px] text-red-700">Bills are never deleted. Every cancellation is permanently logged with reason, staff name, and IST time.</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs whitespace-nowrap">
+              <thead class="bg-stone-100 text-stone-600 uppercase text-[10px]">
+                <tr>
+                  <th class="px-3 py-2.5">Bill No</th>
+                  <th class="px-3 py-2.5">Original Amt</th>
+                  <th class="px-3 py-2.5">Voided By</th>
+                  <th class="px-3 py-2.5">Void Time</th>
+                  <th class="px-3 py-2.5">Reason</th>
+                </tr>
+              </thead>
+              <tbody id="voidLogTableBody" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: STOCK & DAILY EXPENSES -->
+      <section id="tab-stock" class="tab-panel hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-stone-900">Daily Stock & Expense Log — <span id="stockSheetTabName" class="text-emerald-700 font-mono text-lg"></span></h2>
+            <p class="text-sm text-stone-500">Morning opening stock → Manager bought → Staff received → Evening remaining stock (auto-calculates Daily Used & mismatches).</p>
+          </div>
+          <button id="addStockItemBtn" onclick="openStockItemModal()" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2.5 text-sm shadow-sm transition">
+            + Add Tracked Item
+          </button>
+        </div>
+
+        <!-- Daily Stock Table -->
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-stone-900 text-white flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-sm">Today's Stock Reconciliation (<span id="stockTodayLabel"></span>)</span>
+            <span class="text-[11px] text-amber-300">Auto-Used = Opening + Staff Received − Evening Remaining</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm whitespace-nowrap">
+              <thead class="bg-stone-100 text-stone-700 text-[11px] uppercase tracking-wider">
+                <tr>
+                  <th class="px-3 py-3">Item (Unit)</th>
+                  <th class="px-3 py-3 text-center">Morning Opening</th>
+                  <th class="px-3 py-3 text-center">Manager Bought</th>
+                  <th class="px-3 py-3 text-center">Staff Received</th>
+                  <th class="px-3 py-3 text-center">Evening Left</th>
+                  <th class="px-3 py-3 text-right">Daily Used</th>
+                  <th class="px-3 py-3 text-right">Cost (₹)</th>
+                  <th class="px-3 py-3 text-center">Check</th><th class="px-3 py-3 text-center owner-stock-col hidden">Manage</th>
+                </tr>
+              </thead>
+              <tbody id="stockTableBody" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+          <div class="px-4 py-3 bg-stone-50 border-t border-stone-200 flex justify-end">
+            <button onclick="saveDailyStockSnapshot()" class="rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 py-2.5 text-sm shadow-sm transition">
+              Save Today's Stock Log to Shop Sheet
+            </button>
+          </div>
+        </div>
+
+        <!-- Misc Daily Expense Entry -->
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 space-y-4">
+          <h3 class="font-bold text-stone-900">Record Other Daily Expense (Soap, Lime Powder, Gas, Auto, etc.)</h3>
+          <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-semibold text-stone-500 mb-1">Item / Expense</label>
+              <input id="expItem" required placeholder="e.g. Dish Soap / Ice" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-stone-500 mb-1">Qty / Note</label>
+              <input id="expQty" placeholder="2 bottles" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-stone-500 mb-1">Amount (₹)</label>
+              <input id="expAmount" type="number" min="1" required placeholder="120" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-stone-500 mb-1">Paid From</label>
+              <select id="expMode" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500">
+                <option value="Cash">Cash Drawer</option>
+                <option value="UPI">Owner / UPI</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <button type="submit" class="w-full rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold py-2.5 text-sm transition">+ Add Expense</button>
+            </div>
+          </form>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm whitespace-nowrap">
+              <thead class="bg-stone-100 text-stone-600 uppercase text-[11px]">
+                <tr>
+                  <th class="px-3 py-2">Date & Time</th>
+                  <th class="px-3 py-2">Expense</th>
+                  <th class="px-3 py-2">Qty / Note</th>
+                  <th class="px-3 py-2">By</th>
+                  <th class="px-3 py-2">Paid From</th>
+                  <th class="px-3 py-2 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="expenseTableBody" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: CASH DRAWER -->
+      <section id="tab-cash" class="tab-panel hidden space-y-5">
+        <div>
+          <h2 class="text-xl font-extrabold text-stone-900">Opening & Closing Cash Drawer — <span id="cashSheetTabName" class="text-amber-700 font-mono text-lg"></span></h2>
+          <p class="text-sm text-stone-500">Match physical cash in the drawer against today's cash sales minus cash expenses.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 space-y-4">
+            <h3 class="font-bold text-stone-900">Today's Drawer Calculation</h3>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-stone-500 mb-1">1. Morning Opening Cash Float (₹)</label>
+                <input id="cashOpeningInput" type="number" min="0" value="500" oninput="renderCashDrawer()"
+                  class="w-full rounded-xl border border-stone-300 px-4 py-2.5 text-base font-bold focus:ring-2 focus:ring-amber-500 outline-none" />
+              </div>
+              <div class="flex justify-between items-center py-2 border-b border-stone-100 text-sm">
+                <span class="text-stone-600">2. (+) Today's Cash Sales (Valid Bills)</span>
+                <span id="cashSalesToday" class="font-extrabold text-emerald-700">₹0</span>
+              </div>
+              <div class="flex justify-between items-center py-2 border-b border-stone-100 text-sm">
+                <span class="text-stone-600">3. (−) Today's Cash Drawer Expenses</span>
+                <span id="cashExpToday" class="font-extrabold text-red-600">-₹0</span>
+              </div>
+              <div class="flex justify-between items-center py-2.5 bg-amber-50 px-3 rounded-xl border border-amber-200">
+                <span class="font-bold text-amber-950 text-sm">Expected Closing Cash</span>
+                <span id="cashExpected" class="text-xl font-extrabold text-amber-900">₹0</span>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-stone-500 mb-1">4. Night Actual Physical Cash Count (₹)</label>
+                <input id="cashActualInput" type="number" min="0" placeholder="Enter counted cash" oninput="renderCashDrawer()"
+                  class="w-full rounded-xl border border-stone-300 px-4 py-2.5 text-base font-bold focus:ring-2 focus:ring-amber-500 outline-none" />
+              </div>
+              <div id="cashDiffBox" class="p-3 rounded-xl text-sm font-bold flex justify-between items-center bg-stone-100 text-stone-700">
+                <span>Difference (Actual − Expected)</span>
+                <span id="cashDiffVal">—</span>
+              </div>
+              <button onclick="saveCashClosing()" class="w-full rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 text-sm shadow-sm transition">
+                Save Daily Cash Closing
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 space-y-3">
+            <h3 class="font-bold text-stone-900">Recent Cash Closings (This Shop)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs whitespace-nowrap">
+                <thead class="bg-stone-100 text-stone-600 uppercase text-[10px]">
+                  <tr>
+                    <th class="px-2.5 py-2">Date</th>
+                    <th class="px-2.5 py-2 text-right">Opening</th>
+                    <th class="px-2.5 py-2 text-right">Expected</th>
+                    <th class="px-2.5 py-2 text-right">Actual</th>
+                    <th class="px-2.5 py-2 text-right">Diff</th>
+                    <th class="px-2.5 py-2">By</th>
+                  </tr>
+                </thead>
+                <tbody id="cashHistoryBody" class="divide-y divide-stone-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ATTENDANCE -->
+      <section id="tab-attendance" class="tab-panel hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-stone-900">Staff Attendance — <span id="attSheetTabName" class="text-teal-700 font-mono text-lg"></span></h2>
+            <p id="attScopeNotice" class="text-sm text-stone-500">Saved to dedicated Attendance_&lt;Shop&gt; tab with full owner history.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="attStaffFilter" onchange="renderAttendanceTab()" class="hidden rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold outline-none"></select>
+            <button onclick="clockInOut('IN')" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 text-sm shadow-sm transition">✓ Clock In</button>
+            <button onclick="clockInOut('OUT')" class="rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold px-4 py-2.5 text-sm shadow-sm transition">⏹ Clock Out</button>
+          </div>
+        </div>
+        <div id="attOwnerStats" class="hidden grid grid-cols-3 gap-3"></div>
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm whitespace-nowrap">
+              <thead class="bg-stone-900 text-stone-100 text-[11px] uppercase tracking-wider">
+                <tr>
+                  <th class="px-3 py-3">Date</th>
+                  <th class="px-3 py-3">Staff</th>
+                  <th class="px-3 py-3">Role</th>
+                  <th class="px-3 py-3">Clock In</th>
+                  <th class="px-3 py-3">Clock Out</th>
+                  <th class="px-3 py-3">Hours</th>
+                  <th class="px-3 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody id="attTableBody" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      <!-- TAB: OWNER DASHBOARD & PEAK HOURS -->
+      <section id="tab-dashboard" class="tab-panel hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-extrabold text-stone-900">Owner Visibility & Peak-Hour Analysis</h2>
+            <p class="text-sm text-stone-500">Live summary across all assigned shop sheets (excludes voided bills).</p>
+          </div>
+          <select id="peakShopFilter" onchange="renderDashboard()" class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold outline-none">
+            <option value="ALL">All Shops Combined</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="ownerKpiGrid"></div>
+
+        <!-- Peak Hour Chart -->
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-stone-900">Peak-Hour Sales Analysis (IST)</h3>
+              <p class="text-xs text-stone-500">Find your busiest morning/evening chai rush hours to plan staff shifts & batch prep.</p>
+            </div>
+            <span id="peakHourBadge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold"></span>
+          </div>
+          <div id="peakHourChart" class="grid grid-cols-6 sm:grid-cols-12 gap-2 items-end h-44 pt-4"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+            <h3 class="font-bold text-stone-900 mb-3">Shop-wise Sales vs Expenses</h3>
+            <div id="shopBreakdownList" class="space-y-3"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+            <h3 class="font-bold text-stone-900 mb-3">Top Selling Items</h3>
+            <div id="topItemsList" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: MENU ITEMS -->
+      <section id="tab-menu" class="tab-panel hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-stone-900">Manage Menu Items</h2>
+            <p class="text-sm text-stone-500">Add, edit, or delete tea and food items across all shops.</p>
+          </div>
+          <button onclick="openMenuModal()" class="rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 text-sm shadow-sm transition">+ Add Menu Item</button>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-stone-100 text-stone-600 text-xs uppercase tracking-wider">
+                <tr>
+                  <th class="px-4 py-3">Item</th>
+                  <th class="px-4 py-3">Category</th>
+                  <th class="px-4 py-3 text-right">Price (₹)</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="menuAdminTable" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SHOPS -->
+      <section id="tab-shops" class="tab-panel hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-stone-900">Shops & Dedicated Sheet Tabs</h2>
+            <p class="text-sm text-stone-500">Strict isolation: every shop gets its own Sales, Stock, Cash, and Void tabs in your single workbook.</p>
+          </div>
+          <button onclick="openShopModal()" class="rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 text-sm shadow-sm transition">+ Add New Shop</button>
+        </div>
+        <div id="shopsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- TAB: STAFF & MANAGER ACCESS -->
+      <section id="tab-users" class="tab-panel hidden space-y-4">
+        <!-- Owner-Editable Time Window Locks -->
+        <div class="bg-white rounded-2xl border border-amber-200 shadow-sm p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h3 class="font-bold text-stone-900 text-sm sm:text-base">Editable Entry Time Locks (IST)</h3>
+              <p class="text-xs text-stone-500 mt-0.5">Controls when Staff/Managers can edit Morning Opening and Evening Left for both Stock & Cash Drawer. Owner is never locked out.</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
+              <div>
+                <label class="block text-[10px] font-semibold text-stone-500 mb-1">Morning Start</label>
+                <input id="cfgMorningStart" type="time" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-sm font-bold text-center outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-stone-500 mb-1">Morning Cutoff</label>
+                <input id="cfgMorningHr" type="time" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-sm font-bold text-center outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-stone-500 mb-1">Evening Start</label>
+                <input id="cfgEveningStart" type="time" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-sm font-bold text-center outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-stone-500 mb-1">Evening End</label>
+                <input id="cfgEveningEnd" type="time" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-sm font-bold text-center outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+            </div>
+            <button onclick="saveTimeLockSettings()" class="rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 text-xs sm:text-sm shrink-0 transition">
+              Save Times
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-stone-900">Users, Roles & Granular Permissions</h2>
+            <p class="text-sm text-stone-500">Choose exactly which shops and which features (Sales, Stock Buy/Receive, Cash Drawer, Void, Dashboard) each user can access.</p>
+          </div>
+          <button onclick="openUserModal()" class="rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 text-sm shadow-sm transition">+ Create User</button>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-stone-100 text-stone-600 text-[11px] uppercase tracking-wider">
+                <tr>
+                  <th class="px-4 py-3">Name & Username</th>
+                  <th class="px-4 py-3">Role</th>
+                  <th class="px-4 py-3">Shops</th>
+                  <th class="px-4 py-3">Allowed Actions</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersAdminTable" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SHEET SETUP -->
+      <section id="tab-setup" class="tab-panel hidden space-y-5">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5">
+          <h2 class="text-lg font-extrabold text-amber-950">Dedicated Multi-Tab Architecture (Zero Mixing Across Shops)</h2>
+          <p class="text-sm text-amber-900 mt-1.5">Keep your **Zoho Sheet** (`zy636f8ba5667f99147fe9e88128fad15d2d9`) set to **Restricted**. When you add a new shop in the future, your backend automatically inserts dedicated tabs named after that shop:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3 text-xs font-mono">
+            <div class="bg-white rounded-xl border border-amber-200 p-2.5"><strong>Sales_&lt;Shop&gt;</strong><br><span class="text-stone-500 font-sans">Auto IST Date/Time, Status, Total, Pay</span></div>
+            <div class="bg-white rounded-xl border border-amber-200 p-2.5"><strong>Stock_&lt;Shop&gt;</strong><br><span class="text-stone-500 font-sans">Opening, Bought, Received, Remaining, Used</span></div>
+            <div class="bg-white rounded-xl border border-amber-200 p-2.5"><strong>Cash_&lt;Shop&gt;</strong><br><span class="text-stone-500 font-sans">Opening Float, Sales, Exp, Actual, Diff</span></div>
+            <div class="bg-white rounded-xl border border-amber-200 p-2.5"><strong>Void_&lt;Shop&gt;</strong><br><span class="text-stone-500 font-sans">Cancelled Bill No, Staff, Time, Reason</span></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-emerald-900 text-white flex items-center justify-between">
+            <span class="font-bold text-sm">Zoho Sheet API v2 (India DC — Resource ID: zy636f8ba5667f99147fe9e88128fad15d2d9)</span>
+            <button onclick="copySnippet('zohoBlock','Zoho Sheet API')" class="rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold px-3 py-1.5 text-xs transition">Copy Zoho Code</button>
+          </div>
+          <pre id="zohoBlock" class="p-4 text-[11px] leading-relaxed bg-stone-950 text-emerald-300 overflow-x-auto max-h-[340px]"></pre>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-stone-900 text-white flex items-center justify-between">
+            <span class="font-bold text-sm">Peak-Hour Formula for Owner Dashboard Tab (Excel / Zoho Sheet)</span>
+            <button onclick="copySnippet('formulaBlock','Peak-Hour Formulas')" class="rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold px-3 py-1.5 text-xs transition">Copy Formulas</button>
+          </div>
+          <pre id="formulaBlock" class="p-4 text-[11px] leading-relaxed bg-stone-950 text-sky-300 overflow-x-auto"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Menu Item -->
+  <div id="menuModal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-stone-900 text-white flex justify-between items-center">
+        <h3 id="menuModalTitle" class="font-bold">Add Menu Item</h3>
+        <button onclick="closeModal('menuModal')" class="text-stone-300 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="menuForm" class="p-5 space-y-4">
+        <input type="hidden" id="editMenuId" />
+        <div>
+          <label class="block text-xs font-semibold text-stone-500 mb-1">Item Name</label>
+          <input id="menuName" required placeholder="e.g. Masala Chai" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">Category</label>
+            <select id="menuCategory" class="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500">
+              <option>Tea</option><option>Coffee</option><option>Snacks</option><option>Food</option><option>Cold</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">Price (₹)</label>
+            <input id="menuPrice" type="number" min="1" required class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-500 mb-1">Emoji</label>
+          <input id="menuEmoji" value="☕" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('menuModal')" class="px-4 py-2 rounded-xl border border-stone-300 text-sm font-semibold text-stone-600">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Tracked Stock Item -->
+  <div id="stockItemModal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-emerald-900 text-white flex justify-between items-center">
+        <h3 class="font-bold">Add Daily Stock / Expense Item</h3>
+        <button onclick="closeModal('stockItemModal')" class="text-emerald-200 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="stockItemForm" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-stone-500 mb-1">Item Name</label>
+          <input id="siName" required placeholder="e.g. Lime Powder, Dish Soap, Sugar" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">Unit</label>
+            <select id="siUnit" class="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="L">Liters (L)</option>
+              <option value="pkt">Packet (pkt)</option>
+              <option value="kg">Kilogram (kg)</option>
+              <option value="btl">Bottle (btl)</option>
+              <option value="pcs">Pieces (pcs)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">Default Cost / Unit (₹)</label>
+            <input id="siCost" type="number" min="0" value="0" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('stockItemModal')" class="px-4 py-2 rounded-xl border border-stone-300 text-sm font-semibold text-stone-600">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold">Add Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Shop -->
+  <div id="shopModal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-stone-900 text-white flex justify-between items-center">
+        <h3 id="shopModalTitle" class="font-bold">Add New Shop</h3>
+        <button onclick="closeModal('shopModal')" class="text-stone-300 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="shopForm" class="p-5 space-y-4">
+        <input type="hidden" id="editShopId" />
+        <div>
+          <label class="block text-xs font-semibold text-stone-500 mb-1">Shop Name</label>
+          <input id="shopName" required placeholder="e.g. ChaiPoint - City Mall" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-500 mb-1">Location</label>
+          <input id="shopLocation" required placeholder="e.g. Pandri, Raipur" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-500 mb-1">Receipt Footer</label>
+          <input id="shopFooter" value="Thank you! Visit again." class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('shopModal')" class="px-4 py-2 rounded-xl border border-stone-300 text-sm font-semibold text-stone-600">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold">Save & Create Dedicated Tabs</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: User + Granular Permissions -->
+  <div id="userModal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 bg-stone-900 text-white flex justify-between items-center shrink-0">
+        <h3 id="userModalTitle" class="font-bold">Create User & Permissions</h3>
+        <button onclick="closeModal('userModal')" class="text-stone-300 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="userForm" class="p-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="editUserId" />
+        <div>
+          <label class="block text-xs font-semibold text-stone-500 mb-1">Full Name</label>
+          <input id="userFullName" required placeholder="e.g. Amit Verma" class="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">Username</label>
+            <input id="userName" required placeholder="amit" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">PIN / Pass</label>
+            <input id="userPass" required placeholder="4321" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">Role</label>
+            <select id="userRole" onchange="applyRolePreset()" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="staff">Staff</option>
+              <option value="manager">Manager</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        </div>
+        <div id="userShopChecklistWrap">
+          <label class="block text-xs font-semibold text-stone-500 mb-1.5">Allowed Shops</label>
+          <div id="userShopCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2 border border-stone-200 rounded-xl p-3 bg-stone-50"></div>
+        </div>
+        <div id="userSalesScopeWrap">
+          <label class="block text-xs font-semibold text-stone-500 mb-1">Sales Sheet Visibility Limit</label>
+          <select id="userSalesScope" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="last10">Last 10 transactions (Today only)</option>
+            <option value="today">All Today's transactions</option>
+            <option value="week">Last 7 Days (Weekly)</option>
+            <option value="month">This Month (Monthly)</option>
+            <option value="all">Complete Sheet (All history)</option>
+          </select>
+        </div>
+        <div id="userPermWrap">
+          <label class="block text-xs font-semibold text-stone-500 mb-1.5">Exact Column & Feature Access (Owner Controlled)</label>
+          <div id="userPermCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2 border border-stone-200 rounded-xl p-3 bg-amber-50/40 text-xs"></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('userModal')" class="px-4 py-2 rounded-xl border border-stone-300 text-sm font-semibold text-stone-600">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold">Save User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Void Bill Reason -->
+  <div id="voidModal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-red-700 text-white flex justify-between items-center">
+        <h3 class="font-bold text-sm">Cancel / Void Bill <span id="voidBillNoLabel"></span></h3>
+        <button onclick="closeModal('voidModal')" class="text-red-200 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="voidForm" class="p-5 space-y-3">
+        <input type="hidden" id="voidBillTarget" />
+        <p class="text-xs text-stone-600">This bill will stay recorded in the <strong>Void Log</strong> with your name, time, and reason.</p>
+        <textarea id="voidReason" required rows="3" placeholder="e.g. Customer changed order / Wrong item entered"
+          class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500"></textarea>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('voidModal')" class="px-4 py-2 rounded-xl border border-stone-300 text-xs font-semibold">Back</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Confirm Void</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Receipt Preview & Print -->
+  <div id="receiptModal" class="fixed inset-0 z-50 bg-black/60 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-xs shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 bg-stone-900 text-white flex justify-between items-center">
+        <span class="font-bold text-sm">58mm Thermal Bill</span>
+        <button onclick="closeModal('receiptModal')" class="text-stone-300 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-4 bg-stone-100 flex justify-center">
+        <div id="receiptPrintArea" class="bg-white w-full max-w-[230px] p-3.5 shadow border border-dashed border-stone-300 font-mono text-[11px] text-black leading-snug"></div>
+      </div>
+      <div class="p-3.5 flex gap-2 bg-white border-t border-stone-200">
+        <button onclick="closeModal('receiptModal')" class="flex-1 py-2.5 rounded-xl border border-stone-300 text-xs font-semibold text-stone-700">Close</button>
+        <button onclick="window.print()" class="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Print Bill 🖨️</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PERM_DEFS = [
+      { key: 'billing', label: 'Billing / Enter Sales' },
+      { key: 'salesView', label: 'View Sales Sheet' },
+      { key: 'stockOpen', label: 'Stock: Edit Morning Opening (<8 AM)' },
+      { key: 'stockBuyView', label: 'Stock: View/Edit Manager Bought' },
+      { key: 'stockRecvView', label: 'Stock: View/Edit Staff Received' },
+      { key: 'stockClose', label: 'Stock: Edit Evening Left (8–11:59 PM)' },
+      { key: 'cashDrawer', label: 'Cash Drawer (Morning / Evening)' },
+      { key: 'voidBills', label: 'Void / Cancel Bills (with reason)' },
+      { key: 'dashboard', label: 'Owner & Peak-Hour Dashboard' }
+    ];
+
+    function getISTDateTime() {
+      const now = new Date();
+      const date = now.toLocaleDateString('en-IN', { day:'2-digit', month:'2-digit', year:'numeric', timeZone:'Asia/Kolkata' });
+      const time = now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', hour12:true, timeZone:'Asia/Kolkata' });
+      const hour = Number(now.toLocaleString('en-IN', { hour:'2-digit', hour12:false, timeZone:'Asia/Kolkata' }));
+      return { date, time, hour: isNaN(hour) ? now.getHours() : hour % 24 };
+    }
+    const TODAY = getISTDateTime().date;
+
+    const DEFAULT_DATA = {
+      settings: {
+        morningStart: '05:00',
+        morningCutoff: '08:00',
+        eveningStart: '20:00',
+        eveningEnd: '23:59'
+      },
+      shops: [
+        { id: 'S1', name: 'ChaiPoint - Main Market', slug: 'Main_Market', location: 'Main Market, Raipur', footer: 'Thank you! Visit again.', billSeq: 4 },
+        { id: 'S2', name: 'ChaiPoint - Station Road', slug: 'Station_Road', location: 'Station Road, Raipur', footer: 'Fresh Chai Always!', billSeq: 2 }
+      ],
+      menu: [
+        { id: 'M1', name: 'Masala Chai', category: 'Tea', price: 15, emoji: '☕' },
+        { id: 'M2', name: 'Adrak Chai', category: 'Tea', price: 20, emoji: '🫚' },
+        { id: 'M3', name: 'Kulhad Chai', category: 'Tea', price: 25, emoji: '🫖' },
+        { id: 'M4', name: 'Lemon Black Tea', category: 'Tea', price: 15, emoji: '🍋' },
+        { id: 'M5', name: 'Hot Coffee', category: 'Coffee', price: 30, emoji: '☕' },
+        { id: 'M6', name: 'Cold Coffee', category: 'Cold', price: 60, emoji: '🥤' },
+        { id: 'M7', name: 'Bun Maska', category: 'Snacks', price: 35, emoji: '🥐' },
+        { id: 'M8', name: 'Samosa (2 pcs)', category: 'Snacks', price: 30, emoji: '🥟' },
+        { id: 'M9', name: 'Masala Maggi', category: 'Food', price: 50, emoji: '🍜' },
+        { id: 'M10', name: 'Grilled Sandwich', category: 'Food', price: 70, emoji: '🥪' }
+      ],
+      stockItems: [
+        { id: 'SI1', name: 'Milk', unit: 'L', defaultCost: 60 },
+        { id: 'SI2', name: 'Tea Powder', unit: 'pkt', defaultCost: 140 },
+        { id: 'SI3', name: 'Sugar', unit: 'kg', defaultCost: 44 },
+        { id: 'SI4', name: 'Lime Powder', unit: 'pkt', defaultCost: 35 },
+        { id: 'SI5', name: 'Dish Soap', unit: 'btl', defaultCost: 65 }
+      ],
+      // Per-shop daily stock keyed by `${shopId}_${date}`
+      dailyStock: {},
+      expenses: [
+        { id: 'E1', shopId: 'S1', date: TODAY, time: '07:45 AM', item: 'Disposable Cups', qty: '2 sleeves', amount: 140, mode: 'Cash', by: 'Ramesh Kumar' }
+      ],
+      attendance: [
+        { id:'A1', shopId:'S1', date:TODAY, staff:'Ramesh Kumar', role:'staff', inTime:'07:48 AM', inHour:7.8, outTime:'', status:'ON TIME', hours:0 }
+      ],
+      cashClosings: [
+        { shopId: 'S1', date: TODAY, opening: 500, expected: 640, actual: 640, diff: 0, by: 'Ramesh Kumar' }
+      ],
+      users: [
+        {
+          id: 'U1', name: 'Owner (Admin)', username: 'admin', password: 'admin123', role: 'admin', shopIds: ['S1','S2'], salesScope: 'all',
+          perms: { billing:true, salesView:true, stockOpen:true, stockBuyView:true, stockRecvView:true, stockClose:true, cashDrawer:true, voidBills:true, dashboard:true }
+        },
+        {
+          id: 'U2', name: 'Vikram (Manager)', username: 'manager', password: '2222', role: 'manager', shopIds: ['S1','S2'], salesScope: 'month',
+          perms: { billing:true, salesView:true, stockOpen:true, stockBuyView:true, stockRecvView:false, stockClose:false, cashDrawer:true, voidBills:true, dashboard:true }
+        },
+        {
+          id: 'U3', name: 'Ramesh Kumar', username: 'ramesh', password: '1234', role: 'staff', shopIds: ['S1'], salesScope: 'last10',
+          perms: { billing:true, salesView:true, stockOpen:true, stockBuyView:false, stockRecvView:true, stockClose:true, cashDrawer:true, voidBills:false, dashboard:false }
+        },
+        {
+          id: 'U4', name: 'Suresh Yadav', username: 'suresh', password: '5678', role: 'staff', shopIds: ['S2'], salesScope: 'last10',
+          perms: { billing:true, salesView:true, stockOpen:true, stockBuyView:false, stockRecvView:true, stockClose:true, cashDrawer:true, voidBills:false, dashboard:false }
+        }
+      ],
+      sales: [
+        { billNo:'S1-0001', shopId:'S1', status:'VALID', date:TODAY, time:'08:20 AM', hour:8, staff:'Ramesh Kumar', customer:'', items:[{id:'M1',name:'Masala Chai',qty:4,price:15}], itemsSummary:'Masala Chai x4', qty:4, subtotal:60, discount:0, total:60, paymentMode:'Cash' },
+        { billNo:'S1-0002', shopId:'S1', status:'VALID', date:TODAY, time:'09:15 AM', hour:9, staff:'Ramesh Kumar', customer:'', items:[{id:'M2',name:'Adrak Chai',qty:5,price:20},{id:'M8',name:'Samosa (2 pcs)',qty:3,price:30}], itemsSummary:'Adrak Chai x5, Samosa x3', qty:8, subtotal:190, discount:0, total:190, paymentMode:'UPI' },
+        { billNo:'S1-0003', shopId:'S1', status:'VALID', date:TODAY, time:'05:30 PM', hour:17, staff:'Ramesh Kumar', customer:'', items:[{id:'M3',name:'Kulhad Chai',qty:6,price:25},{id:'M7',name:'Bun Maska',qty:2,price:35}], itemsSummary:'Kulhad Chai x6, Bun Maska x2', qty:8, subtotal:220, discount:0, total:220, paymentMode:'Cash' },
+        { billNo:'S1-0004', shopId:'S1', status:'VOID', date:TODAY, time:'06:10 PM', hour:18, staff:'Ramesh Kumar', customer:'', items:[{id:'M9',name:'Masala Maggi',qty:1,price:50}], itemsSummary:'Masala Maggi x1', qty:1, subtotal:50, discount:0, total:50, paymentMode:'Cash', voidBy:'Vikram (Manager)', voidTime:'06:14 PM', voidReason:'Customer cancelled before prep' },
+        { billNo:'S2-0001', shopId:'S2', status:'VALID', date:TODAY, time:'09:40 AM', hour:9, staff:'Suresh Yadav', customer:'', items:[{id:'M9',name:'Masala Maggi',qty:2,price:50},{id:'M6',name:'Cold Coffee',qty:1,price:60}], itemsSummary:'Masala Maggi x2, Cold Coffee x1', qty:3, subtotal:160, discount:0, total:160, paymentMode:'UPI' },
+        { billNo:'S2-0002', shopId:'S2', status:'VALID', date:TODAY, time:'06:05 PM', hour:18, staff:'Suresh Yadav', customer:'', items:[{id:'M1',name:'Masala Chai',qty:8,price:15},{id:'M10',name:'Grilled Sandwich',qty:2,price:70}], itemsSummary:'Masala Chai x8, Grilled Sandwich x2', qty:10, subtotal:260, discount:10, total:250, paymentMode:'Cash' }
+      ]
+    };
+
+    const STORAGE_KEY = 'chaipoint_pos_v2';
+    let state = loadState();
+    if (!state.settings || !state.settings.morningStart) state.settings = { morningStart: '05:00', morningCutoff: '08:00', eveningStart: '20:00', eveningEnd: '23:59' };
+    if (!state.attendance) state.attendance = [];
+    seedInitialStock();
+    let currentUser = null;
+    let activeShopId = null;
+    let activeCategory = 'All';
+    let cart = {};
+    let paymentMode = 'Cash';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function seedInitialStock() {
+      const k1 = `S1_${TODAY}`;
+      if (!state.dailyStock[k1]) {
+        state.dailyStock[k1] = {
+          SI1: { opening: 2, bought: 10, received: 10, closing: 3, cost: 600 },
+          SI2: { opening: 1, bought: 2, received: 2, closing: 1.5, cost: 280 },
+          SI3: { opening: 1, bought: 2, received: 1.5, closing: 1, cost: 88 },
+          SI4: { opening: 1, bought: 0, received: 0, closing: 1, cost: 0 },
+          SI5: { opening: 1, bought: 0, received: 0, closing: 1, cost: 0 }
+        };
+      }
+    }
+
+    // ---------- HELPERS ----------
+    function hasPerm(permKey) {
+      if (!currentUser) return false;
+      if (currentUser.role === 'admin') return true;
+      return !!(currentUser.perms && currentUser.perms[permKey]);
+    }
+    function showToast(msg, isError) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed top-4 right-4 z-[120] max-w-sm rounded-xl px-4 py-3 text-sm font-medium shadow-xl transition-all ' +
+        (isError ? 'bg-red-600 text-white' : 'bg-stone-900 text-white');
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+    function formatINR(n) { return '₹' + (Number(n) || 0).toLocaleString('en-IN'); }
+    function makeSlug(name) {
+      return name.replace(/^chaipoint\s*[-–]?\s*/i, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 22) || 'Shop';
+    }
+    function getShop(id) { return state.shops.find(s => s.id === (id || activeShopId)); }
+    function getAllowedShops() {
+      if (!currentUser) return [];
+      if (currentUser.role === 'admin') return state.shops;
+      return state.shops.filter(s => currentUser.shopIds.includes(s.id));
+    }
+    function openModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    // ---------- AUTH ----------
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      attemptLogin(document.getElementById('loginUser').value.trim(), document.getElementById('loginPass').value);
+    });
+    function quickLogin(u, p) {
+      document.getElementById('loginUser').value = u;
+      document.getElementById('loginPass').value = p;
+      attemptLogin(u, p);
+    }
+    function attemptLogin(username, password) {
+      const err = document.getElementById('loginError');
+      const user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+      if (!user) { err.textContent = 'Invalid username or PIN.'; err.classList.remove('hidden'); return; }
+      currentUser = user;
+      const allowed = getAllowedShops();
+      if (!allowed.length) { err.textContent = 'No shop assigned to this user.'; err.classList.remove('hidden'); return; }
+      err.classList.add('hidden');
+      activeShopId = allowed[0].id;
+      cart = {};
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('activeUserLabel').textContent = `${user.name} (${user.role.toUpperCase()})`;
+      renderShopSelector();
+      setPaymentMode('Cash');
+      populateSetupSnippets();
+      applyNavPermissions(); checkOwnerAlerts();
+      const firstTab = hasPerm('billing') ? 'billing' : (hasPerm('stockOpen')||hasPerm('stockBuyView')||hasPerm('stockRecvView')) ? 'stock' : 'sales';
+      switchTab(firstTab);
+    }
+    function logout() {
+      currentUser = null; cart = {};
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('loginPass').value = '';
+    }
+    function tabAllowed(tab) {
+      if (!currentUser) return false;
+      if (currentUser.role === 'admin') return true;
+      if (tab === 'billing') return hasPerm('billing');
+      if (tab === 'sales') return hasPerm('salesView');
+      if (tab === 'stock') return hasPerm('stockOpen') || hasPerm('stockBuyView') || hasPerm('stockRecvView') || hasPerm('stockClose');
+      if (tab === 'cash') return hasPerm('cashDrawer');
+      if (tab === 'attendance') return true;
+      if (tab === 'dashboard') return hasPerm('dashboard');
+      return false; // menu, shops, users, setup are Admin-only
+    }
+    function applyNavPermissions() {
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('hidden', !tabAllowed(b.dataset.tab));
+      });
+    }
+    function renderShopSelector() {
+      const sel = document.getElementById('shopSelector');
+      const allowed = getAllowedShops();
+      if (!allowed.find(s => s.id === activeShopId) && allowed.length) activeShopId = allowed[0].id;
+      sel.innerHTML = allowed.map(s => `<option value="${s.id}" ${s.id===activeShopId?'selected':''}>${s.name}</option>`).join('');
+      const shop = getShop();
+      document.getElementById('billShopSubtitle').textContent = shop ? `Sheet: Sales_${shop.slug}` : '';
+      const peakFilter = document.getElementById('peakShopFilter');
+      if (peakFilter) {
+        peakFilter.innerHTML = `<option value="ALL">All Allowed Shops</option>` +
+          allowed.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      }
+    }
+    function onShopChange(shopId) {
+      activeShopId = shopId;
+      cart = {};
+      renderShopSelector();
+      renderCart();
+      const activePanel = document.querySelector('.tab-panel:not(.hidden)');
+      if (activePanel) {
+        const t = activePanel.id.replace('tab-', '');
+        switchTab(t);
+      }
+      showToast('Switched to ' + (getShop()?.name || shopId));
+    }
+    function switchTab(tab) {
+      if (!tabAllowed(tab)) { showToast('You do not have permission for this section.', true); return; }
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tab)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        if (!tabAllowed(b.dataset.tab)) { b.classList.add('hidden'); return; }
+        const active = b.dataset.tab === tab;
+        b.className = 'nav-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition ' +
+          (active ? 'bg-amber-500 text-stone-950 shadow' : 'text-stone-300 hover:bg-stone-700 hover:text-white');
+      });
+      if (tab === 'billing') { renderCategories(); renderMenuGrid(); renderCart(); }
+      if (tab === 'sales') renderSalesTab();
+      if (tab === 'stock') renderStockTab();
+      if (tab === 'cash') renderCashDrawer();
+      if (tab === 'attendance') renderAttendanceTab();
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'menu') renderMenuAdmin();
+      if (tab === 'shops') renderShopsAdmin();
+      if (tab === 'users') renderUsersAdmin();
+    }
+
+    // ---------- BILLING ----------
+    function renderCategories() {
+      const cats = ['All', ...new Set(state.menu.map(m => m.category))];
+      document.getElementById('categoryPills').innerHTML = cats.map(c =>
+        `<button onclick="activeCategory='${c}';renderCategories();renderMenuGrid();"
+          class="whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold border transition ${activeCategory===c?'bg-stone-900 text-white border-stone-900':'bg-white text-stone-600 border-stone-200 hover:border-amber-400'}">${c}</button>`
+      ).join('');
+    }
+    function renderMenuGrid() {
+      const q = (document.getElementById('menuSearch').value || '').toLowerCase();
+      const filtered = state.menu.filter(m => (activeCategory==='All'||m.category===activeCategory) && m.name.toLowerCase().includes(q));
+      const grid = document.getElementById('menuGrid');
+      if (!filtered.length) { grid.innerHTML = `<div class="col-span-full py-12 text-center text-stone-400 text-sm bg-white rounded-2xl border border-stone-200">No items found.</div>`; return; }
+      grid.innerHTML = filtered.map(m => {
+        const qty = cart[m.id] || 0;
+        return `
+          <button onclick="addToCart('${m.id}')" class="tap-card relative text-left bg-white rounded-2xl border ${qty>0?'border-amber-500 ring-2 ring-amber-200':'border-stone-200'} p-3.5 shadow-sm hover:shadow-md flex flex-col justify-between min-h-[115px]">
+            ${qty>0?`<span class="absolute -top-2 -right-2 bg-amber-600 text-white text-xs font-extrabold w-6 h-6 rounded-full flex items-center justify-center shadow">${qty}</span>`:''}
+            <div class="text-2xl mb-1.5">${m.emoji||'🍵'}</div>
+            <div>
+              <div class="font-bold text-stone-900 text-sm leading-tight">${m.name}</div>
+              <div class="flex items-center justify-between mt-1.5">
+                <span class="text-[11px] text-stone-400">${m.category}</span>
+                <span class="text-sm font-extrabold text-amber-700">${formatINR(m.price)}</span>
+              </div>
+            </div>
+          </button>`;
+      }).join('');
+    }
+    function addToCart(id) { cart[id] = (cart[id]||0)+1; renderMenuGrid(); renderCart(); }
+    function changeQty(id, d) { cart[id]=(cart[id]||0)+d; if (cart[id]<=0) delete cart[id]; renderMenuGrid(); renderCart(); }
+    function clearCart() { cart={}; document.getElementById('billDiscount').value=0; document.getElementById('billCustomer').value=''; renderMenuGrid(); renderCart(); }
+    function setPaymentMode(mode) {
+      paymentMode = mode;
+      ['Cash','UPI','Card'].forEach(m => {
+        document.getElementById('pay-'+m).className = 'pay-btn py-2 rounded-xl text-xs font-bold border transition ' +
+          (m===mode ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-600 border-stone-300');
+      });
+    }
+    function getCartSummary() {
+      const items = Object.keys(cart).map(id => { const m = state.menu.find(x=>x.id===id); return m ? {id:m.id,name:m.name,price:m.price,qty:cart[id]} : null; }).filter(Boolean);
+      const subtotal = items.reduce((s,i)=>s+i.price*i.qty,0);
+      const qty = items.reduce((s,i)=>s+i.qty,0);
+      const discount = Math.min(Math.max(0, Number(document.getElementById('billDiscount').value)||0), subtotal);
+      return { items, qty, subtotal, discount, total: Math.max(0, subtotal-discount) };
+    }
+    function renderCart() {
+      const { items, qty, subtotal, discount, total } = getCartSummary();
+      const list = document.getElementById('cartItemsList');
+      if (!items.length) list.innerHTML = `<div class="py-10 text-center text-stone-400 text-sm">Tap any item to add to bill</div>`;
+      else list.innerHTML = items.map(it => `
+        <div class="py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-stone-900 truncate">${it.name}</div>
+            <div class="text-[11px] text-stone-500">${formatINR(it.price)} × ${it.qty} = <strong>${formatINR(it.price*it.qty)}</strong></div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="changeQty('${it.id}',-1)" class="w-7 h-7 rounded-lg bg-stone-100 font-bold">−</button>
+            <span class="w-6 text-center text-sm font-bold">${it.qty}</span>
+            <button onclick="changeQty('${it.id}',1)" class="w-7 h-7 rounded-lg bg-amber-100 font-bold text-amber-900">+</button>
+          </div>
+        </div>`).join('');
+      document.getElementById('billSubtotal').textContent = formatINR(subtotal);
+      document.getElementById('billDiscountDisplay').textContent = '-' + formatINR(discount);
+      document.getElementById('discountRow').classList.toggle('hidden', discount===0);
+      document.getElementById('billTotal').textContent = formatINR(total);
+      document.getElementById('mobileCartBar').classList.toggle('hidden', qty===0);
+      document.getElementById('mobCartCount').textContent = qty;
+      document.getElementById('mobCartTotal').textContent = formatINR(total);
+    }
+    function completeSale(shouldPrint) {
+      const { items, qty, subtotal, discount, total } = getCartSummary();
+      if (!items.length) { showToast('Tap at least one item first!', true); return; }
+      const shop = getShop();
+      shop.billSeq = (shop.billSeq || 0) + 1;
+      const billNo = `${shop.id}-${String(shop.billSeq).padStart(4,'0')}`;
+      const { date, time, hour } = getISTDateTime();
+      state.sales.unshift({
+        billNo, shopId: shop.id, status: 'VALID', date, time, hour,
+        staff: currentUser.name, customer: document.getElementById('billCustomer').value.trim(),
+        items, itemsSummary: items.map(i=>`${i.name} x${i.qty}`).join(', '),
+        qty, subtotal, discount, total, paymentMode
+      });
+      saveState();
+      clearCart();
+      showToast(`Saved ${billNo} (${formatINR(total)}) to Sales_${shop.slug}!`);
+      if (shouldPrint) openReceiptModal(billNo);
+    }
+
+    // ---------- RECEIPT ----------
+    function openReceiptModal(billNo) {
+      const sale = state.sales.find(s=>s.billNo===billNo);
+      if (!sale) return;
+      const shop = getShop(sale.shopId) || { name:'ChaiPoint', location:'', footer:'Thank you!' };
+      document.getElementById('receiptPrintArea').innerHTML = `
+        <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">
+          <div style="font-size:14px;font-weight:bold;">${shop.name}</div>
+          <div>${shop.location}</div>
+          ${sale.status==='VOID'?'<div style="font-weight:bold;margin-top:3px;">*** CANCELLED / VOID ***</div>':''}
+        </div>
+        <div style="font-size:10px;border-bottom:1px dashed #000;padding-bottom:5px;margin-bottom:5px;">
+          <div>Bill: ${sale.billNo}</div><div>Date: ${sale.date} ${sale.time}</div><div>Staff: ${sale.staff}</div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead><tr style="border-bottom:1px dashed #000;"><th style="text-align:left;">Item</th><th style="text-align:center;">Qty</th><th style="text-align:right;">Amt</th></tr></thead>
+          <tbody>${sale.items.map(i=>`<tr><td>${i.name}</td><td style="text-align:center;">${i.qty}</td><td style="text-align:right;">${i.price*i.qty}</td></tr>`).join('')}</tbody>
+        </table>
+        <div style="border-top:1px dashed #000;margin-top:6px;padding-top:5px;">
+          <div style="display:flex;justify-content:space-between;"><span>TOTAL:</span><strong>Rs.${sale.total}</strong></div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;"><span>Mode:</span><span>${sale.paymentMode}</span></div>
+        </div>
+        <div style="text-align:center;border-top:1px dashed #000;margin-top:8px;padding-top:6px;font-size:10px;">${shop.footer}</div>`;
+      openModal('receiptModal');
+    }
+
+    // ---------- SALES SHEET & VOID LOG ----------
+    function renderSalesTab() {
+      const shop = getShop();
+      document.getElementById('salesSheetTabName').textContent = `Sales_${shop.slug}`;
+      document.getElementById('voidSheetTabName').textContent = `Void_${shop.slug}`;
+      const scope = currentUser.role === 'admin' ? 'all' : (currentUser.salesScope || 'last10');
+      const isFull = scope === 'all';
+      document.getElementById('exportCsvBtn').classList.toggle('hidden', !isFull);
+
+      let rows = state.sales.filter(s => s.shopId === shop.id);
+      if (scope === 'last10') {
+        rows = rows.filter(s => s.date === TODAY).slice(0, 10);
+        document.getElementById('salesScopeNotice').textContent = `Access limit: Today's (${TODAY}) last 10 transactions only.`;
+      } else if (scope === 'today') {
+        rows = rows.filter(s => s.date === TODAY);
+        document.getElementById('salesScopeNotice').textContent = `Access limit: Today's (${TODAY}) transactions only.`;
+      } else if (scope === 'week') {
+        document.getElementById('salesScopeNotice').textContent = `Access limit: Weekly (last 7 days) transactions.`;
+      } else if (scope === 'month') {
+        const curMonth = TODAY.slice(3);
+        rows = rows.filter(s => s.date.endsWith(curMonth));
+        document.getElementById('salesScopeNotice').textContent = `Access limit: Monthly (${curMonth}) transactions.`;
+      } else {
+        document.getElementById('salesScopeNotice').textContent = `Full dedicated sheet view for ${shop.name} (zero mixing with other shops).`;
+      }
+
+      const validRows = rows.filter(r => r.status !== 'VOID');
+      const totalAmt = validRows.reduce((a,r)=>a+r.total,0);
+      const cashAmt = validRows.filter(r=>r.paymentMode==='Cash').reduce((a,r)=>a+r.total,0);
+      const upiAmt = validRows.filter(r=>r.paymentMode==='UPI').reduce((a,r)=>a+r.total,0);
+      document.getElementById('salesSummaryCards').innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm"><div class="text-xs text-stone-500">Valid Sales</div><div class="text-2xl font-extrabold text-stone-900 mt-1">${formatINR(totalAmt)}</div></div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm"><div class="text-xs text-stone-500">Valid Bills</div><div class="text-2xl font-extrabold text-amber-700 mt-1">${validRows.length}</div></div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm"><div class="text-xs text-stone-500">Cash</div><div class="text-2xl font-extrabold text-emerald-700 mt-1">${formatINR(cashAmt)}</div></div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm"><div class="text-xs text-stone-500">UPI / Online</div><div class="text-2xl font-extrabold text-sky-700 mt-1">${formatINR(upiAmt)}</div></div>`;
+
+      const canVoid = hasPerm('voidBills');
+      document.getElementById('salesTableBody').innerHTML = rows.length ? rows.map(r => `
+        <tr class="${r.status==='VOID'?'bg-red-50/50 text-stone-400 line-through':'hover:bg-amber-50/40'}">
+          <td class="px-3 py-2.5 font-mono font-bold text-stone-900">${r.billNo}</td>
+          <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status==='VOID'?'bg-red-100 text-red-700 no-underline inline-block':'bg-emerald-100 text-emerald-800'}">${r.status||'VALID'}</span></td>
+          <td class="px-3 py-2.5">${r.date}</td>
+          <td class="px-3 py-2.5">${r.time}</td>
+          <td class="px-3 py-2.5">${r.staff}</td>
+          <td class="px-3 py-2.5 max-w-[200px] truncate">${r.itemsSummary}</td>
+          <td class="px-3 py-2.5 text-right font-extrabold text-stone-900">${formatINR(r.total)}</td>
+          <td class="px-3 py-2.5">${r.paymentMode}</td>
+          <td class="px-3 py-2.5 text-center space-x-2">
+            <button onclick="openReceiptModal('${r.billNo}')" class="text-xs font-bold text-amber-700 hover:underline">Print</button>
+            ${r.status!=='VOID' && canVoid ? `<button onclick="openVoidModal('${r.billNo}')" class="text-xs font-bold text-red-600 hover:underline">Void</button>` : ''}
+          </td>
+        </tr>`).join('') : `<tr><td colspan="9" class="px-4 py-8 text-center text-stone-400">No bills found.</td></tr>`;
+
+      const voidRows = state.sales.filter(s => s.shopId === shop.id && s.status === 'VOID' && (isFull || s.date === TODAY));
+      document.getElementById('voidLogTableBody').innerHTML = voidRows.length ? voidRows.map(v => `
+        <tr>
+          <td class="px-3 py-2 font-mono font-bold text-red-800">${v.billNo}</td>
+          <td class="px-3 py-2">${formatINR(v.total)}</td>
+          <td class="px-3 py-2">${v.voidBy || '-'}</td>
+          <td class="px-3 py-2">${v.date} ${v.voidTime || ''}</td>
+          <td class="px-3 py-2 text-stone-700">${v.voidReason || '-'}</td>
+        </tr>`).join('') : `<tr><td colspan="5" class="px-3 py-5 text-center text-stone-400">No cancelled bills recorded for this shop.</td></tr>`;
+    }
+    function openVoidModal(billNo) {
+      document.getElementById('voidBillTarget').value = billNo;
+      document.getElementById('voidBillNoLabel').textContent = billNo;
+      document.getElementById('voidReason').value = '';
+      openModal('voidModal');
+    }
+    document.getElementById('voidForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const billNo = document.getElementById('voidBillTarget').value;
+      const s = state.sales.find(x => x.billNo === billNo);
+      if (!s) return;
+      s.status = 'VOID';
+      s.voidBy = currentUser.name;
+      s.voidTime = getISTDateTime().time;
+      s.voidReason = document.getElementById('voidReason').value.trim();
+      saveState();
+      closeModal('voidModal');
+      renderSalesTab();
+      showToast(`Bill ${billNo} voided & logged in Void_${getShop(s.shopId).slug}.`);
+    });
+    function exportCurrentShopCSV() {
+      const shop = getShop();
+      const rows = state.sales.filter(s => s.shopId === shop.id);
+      const header = ['Bill No','Status','Date','Time','Shop','Staff','Items','Qty','Subtotal','Discount','Total','Payment Mode','Void Reason'];
+      const csv = [header.join(',')].concat(rows.map(r => [
+        r.billNo, r.status||'VALID', r.date, r.time, `"${shop.name}"`, `"${r.staff}"`, `"${r.itemsSummary}"`, r.qty, r.subtotal, r.discount, r.total, r.paymentMode, `"${r.voidReason||''}"`
+      ].join(',')));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv.join('\n')], {type:'text/csv'}));
+      a.download = `Sales_${shop.slug}.csv`;
+      a.click();
+      showToast(`Downloaded Sales_${shop.slug}.csv`);
+    }
+
+    // ---------- STOCK & DAILY EXPENSE ----------
+    function getStockBucket(shopId) {
+      const key = `${shopId}_${TODAY}`;
+      if (!state.dailyStock[key]) {
+        state.dailyStock[key] = {};
+        state.stockItems.forEach(si => state.dailyStock[key][si.id] = { opening:0, bought:0, received:0, closing:0, cost:0 });
+      }
+      return state.dailyStock[key];
+    }
+    function timeToMin(hhmm) {
+      const [h, m] = String(hhmm || '00:00').split(':').map(Number);
+      return (isNaN(h) ? 0 : h) * 60 + (isNaN(m) ? 0 : m);
+    }
+    function getISTMinutesNow() {
+      const now = new Date();
+      const parts = now.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', hour12:false, timeZone:'Asia/Kolkata' }).split(':').map(Number);
+      return ((parts[0] || 0) % 24) * 60 + (parts[1] || 0);
+    }
+    function getTimeWindowState() {
+      const cfg = state.settings || { morningStart:'05:00', morningCutoff:'08:00', eveningStart:'20:00', eveningEnd:'23:59' };
+      const nowMin = getISTMinutesNow();
+      return {
+        nowMin,
+        morningStart: cfg.morningStart,
+        morningCutoff: cfg.morningCutoff,
+        eveningStart: cfg.eveningStart,
+        eveningEnd: cfg.eveningEnd,
+        morningOpen: nowMin >= timeToMin(cfg.morningStart) && nowMin < timeToMin(cfg.morningCutoff),
+        eveningOpen: nowMin >= timeToMin(cfg.eveningStart) && nowMin <= timeToMin(cfg.eveningEnd)
+      };
+    }
+    function dismissOwnerAlert() {
+      document.getElementById('ownerAlertBanner').classList.add('hidden');
+    }
+    function checkOwnerAlerts() {
+      if (!currentUser || currentUser.role !== 'admin') {
+        document.getElementById('ownerAlertBanner').classList.add('hidden');
+        return;
+      }
+      const tw = getTimeWindowState();
+      const missing = [];
+      state.shops.forEach(sh => {
+        const bucket = state.dailyStock[`${sh.id}_${TODAY}`];
+        const anyOpen = bucket && Object.values(bucket).some(v => Number(v.opening) > 0);
+        if (!tw.morningOpen && !anyOpen) missing.push(`${sh.name}: Morning Opening missed (cutoff ${tw.morningCutoff})`);
+      });
+      const banner = document.getElementById('ownerAlertBanner');
+      if (missing.length) {
+        document.getElementById('ownerAlertText').textContent = '⚠️ Owner Alert — ' + missing.join(' | ') + '. Confirm with staff and update manually.';
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function renderStockTab() {
+      const shop = getShop();
+      document.getElementById('stockSheetTabName').textContent = `Stock_${shop.slug}`;
+      const tw = getTimeWindowState();
+      const isAdmin = currentUser.role === 'admin';
+      document.getElementById('stockTodayLabel').textContent = `${TODAY} · ${getISTDateTime().time}` +
+        (isAdmin ? ' (Owner Override Active)' : (!tw.morningOpen ? ` · Morning (${tw.morningStart}–${tw.morningCutoff}) LOCKED` : '') + (!tw.eveningOpen ? ` · Evening (${tw.eveningStart}–${tw.eveningEnd}) LOCKED` : ''));
+      document.getElementById('addStockItemBtn').classList.toggle('hidden', !isAdmin);
+      document.querySelectorAll('.owner-stock-col').forEach(el => el.classList.toggle('hidden', !isAdmin));
+
+      const bucket = getStockBucket(shop.id);
+      const showBought = isAdmin || hasPerm('stockBuyView');
+      const showRecv = isAdmin || hasPerm('stockRecvView');
+      const canEditOpen = isAdmin || (hasPerm('stockOpen') && tw.morningOpen);
+      const canEditBuy = isAdmin || hasPerm('stockBuyView');
+      const canEditRecv = isAdmin || hasPerm('stockRecvView');
+      const canEditClose = isAdmin || (hasPerm('stockClose') && tw.eveningOpen);
+
+      document.getElementById('stockTableBody').innerHTML = state.stockItems.map(si => {
+        const d = bucket[si.id] || { opening:0, bought:0, received:0, closing:0, cost:0 };
+        const used = Math.max(0, (Number(d.opening)||0) + (Number(d.received)||0) - (Number(d.closing)||0));
+        const mismatch = (Number(d.bought)||0) !== (Number(d.received)||0);
+        const boughtCell = showBought
+          ? `<input type="number" step="0.5" min="0" value="${d.bought}" ${canEditBuy?'':'disabled'} onchange="updateStockVal('${si.id}','bought',this.value)" class="w-16 rounded-lg border border-purple-300 px-2 py-1 text-center text-xs ${canEditBuy?'bg-purple-50':'bg-stone-100 text-stone-400'}" />`
+          : `<span class="text-[11px] text-stone-300 italic">Hidden</span>`;
+        const recvCell = showRecv
+          ? `<input type="number" step="0.5" min="0" value="${d.received}" ${canEditRecv?'':'disabled'} onchange="updateStockVal('${si.id}','received',this.value)" class="w-16 rounded-lg border border-emerald-300 px-2 py-1 text-center text-xs ${canEditRecv?'bg-emerald-50':'bg-stone-100 text-stone-400'}" />`
+          : `<span class="text-[11px] text-stone-300 italic">Hidden</span>`;
+        const checkCell = isAdmin
+          ? (mismatch ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">⚠️ Diff</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">✓ OK</span>`)
+          : `<span class="text-[10px] text-stone-400">Owner only</span>`;
+        return `
+          <tr class="hover:bg-stone-50">
+            <td class="px-3 py-2.5 font-semibold text-stone-900">${si.name} <span class="text-xs text-stone-400">(${si.unit})</span></td>
+            <td class="px-2 py-2 text-center"><input type="number" step="0.5" min="0" value="${d.opening}" ${canEditOpen?'':'disabled'} onchange="updateStockVal('${si.id}','opening',this.value)" title="${!canEditOpen && !isAdmin ? 'Locked after 8:00 AM IST' : ''}" class="w-16 rounded-lg border border-stone-300 px-2 py-1 text-center text-xs ${canEditOpen?'bg-white':'bg-stone-100 text-stone-400'}" /></td>
+            <td class="px-2 py-2 text-center">${boughtCell}</td>
+            <td class="px-2 py-2 text-center">${recvCell}</td>
+            <td class="px-2 py-2 text-center"><input type="number" step="0.5" min="0" value="${d.closing}" ${canEditClose?'':'disabled'} title="${!canEditClose && !isAdmin ? 'Opens 8:00 PM–11:59 PM IST' : ''}" onchange="updateStockVal('${si.id}','closing',this.value)" class="w-16 rounded-lg border border-stone-300 px-2 py-1 text-center text-xs ${canEditClose?'bg-white':'bg-stone-100 text-stone-400'}" /></td>
+            <td class="px-3 py-2.5 text-right font-extrabold text-amber-800">${isAdmin || showRecv ? used + ' ' + si.unit : '—'}</td>
+            <td class="px-2 py-2 text-right">${showBought ? `<input type="number" min="0" value="${d.cost}" ${canEditBuy?'':'disabled'} onchange="updateStockVal('${si.id}','cost',this.value)" class="w-20 rounded-lg border border-stone-300 px-2 py-1 text-right text-xs" />` : `<span class="text-[11px] text-stone-300 italic">Hidden</span>`}</td>
+            <td class="px-3 py-2.5 text-center">${checkCell}</td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap ${isAdmin?'':'hidden'}">
+              <button onclick="deleteStockItem('${si.id}')" class="text-[11px] font-bold text-red-600 hover:underline">Delete</button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      const exps = state.expenses.filter(e => e.shopId === shop.id);
+      document.getElementById('expenseTableBody').innerHTML = exps.length ? exps.map(e => `
+        <tr>
+          <td class="px-3 py-2 text-stone-500">${e.date} ${e.time}</td>
+          <td class="px-3 py-2 font-semibold">${e.item}</td>
+          <td class="px-3 py-2 text-stone-600">${e.qty||'-'}</td>
+          <td class="px-3 py-2">${e.by}</td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${e.mode==='Cash'?'bg-amber-100 text-amber-800':'bg-sky-100 text-sky-800'}">${e.mode}</span></td>
+          <td class="px-3 py-2 text-right font-bold text-red-700">${formatINR(e.amount)}</td>
+        </tr>`).join('') : `<tr><td colspan="6" class="px-3 py-5 text-center text-stone-400">No extra expenses logged yet for this shop.</td></tr>`;
+    }
+    function updateStockVal(itemId, field, val) {
+      const bucket = getStockBucket(activeShopId);
+      if (!bucket[itemId]) bucket[itemId] = { opening:0, bought:0, received:0, closing:0, cost:0 };
+      bucket[itemId][field] = Number(val) || 0;
+      if (field === 'bought' && !bucket[itemId].cost) {
+        const si = state.stockItems.find(x=>x.id===itemId);
+        if (si && si.defaultCost) bucket[itemId].cost = Math.round(bucket[itemId].bought * si.defaultCost);
+      }
+      saveState();
+      renderStockTab();
+    }
+    function saveDailyStockSnapshot() {
+      saveState();
+      showToast(`Saved today's stock reconciliation to Stock_${getShop().slug}!`);
+    }
+    function openStockItemModal() { document.getElementById('stockItemForm').reset(); openModal('stockItemModal'); }
+    document.getElementById('stockItemForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.stockItems.push({
+        id: 'SI' + Date.now(),
+        name: document.getElementById('siName').value.trim(),
+        unit: document.getElementById('siUnit').value,
+        defaultCost: Number(document.getElementById('siCost').value) || 0
+      });
+      saveState();
+      closeModal('stockItemModal');
+      renderStockTab();
+      showToast('Added new tracked stock item!');
+    });
+    function deleteStockItem(id) {
+      if (!currentUser || currentUser.role !== 'admin') return;
+      const si = state.stockItems.find(x => x.id === id);
+      state.stockItems = state.stockItems.filter(x => x.id !== id);
+      Object.values(state.dailyStock).forEach(bucket => { if (bucket && bucket[id]) delete bucket[id]; });
+      saveState();
+      renderStockTab();
+      showToast('Deleted ' + (si ? si.name : 'stock item'));
+    }
+    document.getElementById('expenseForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const { date, time } = getISTDateTime();
+      state.expenses.unshift({
+        id: 'E' + Date.now(),
+        shopId: activeShopId,
+        date, time,
+        item: document.getElementById('expItem').value.trim(),
+        qty: document.getElementById('expQty').value.trim(),
+        amount: Number(document.getElementById('expAmount').value),
+        mode: document.getElementById('expMode').value,
+        by: currentUser.name
+      });
+      saveState();
+      document.getElementById('expenseForm').reset();
+      renderStockTab();
+      showToast(`Expense logged to Stock_${getShop().slug}!`);
+    });
+
+    // ---------- ATTENDANCE ----------
+    function renderAttendanceTab() {
+      const shop = getShop();
+      document.getElementById('attSheetTabName').textContent = `Attendance_${shop.slug}`;
+      const isAdmin = currentUser.role === 'admin';
+      const filterSel = document.getElementById('attStaffFilter');
+      const statsDiv = document.getElementById('attOwnerStats');
+      filterSel.classList.toggle('hidden', !isAdmin);
+      statsDiv.classList.toggle('hidden', !isAdmin);
+
+      if (isAdmin) {
+        const prev = filterSel.value || 'ALL';
+        const names = [...new Set((state.attendance || []).filter(a => a.shopId === shop.id).map(a => a.staff))];
+        filterSel.innerHTML = `<option value="ALL">All Staff (Full History)</option>` + names.map(n => `<option value="${n}" ${n===prev?'selected':''}>${n}</option>`).join('');
+      }
+
+      let rows = (state.attendance || []).filter(a => a.shopId === shop.id);
+      if (isAdmin) {
+        const pick = filterSel.value || 'ALL';
+        if (pick !== 'ALL') rows = rows.filter(a => a.staff === pick);
+        document.getElementById('attScopeNotice').textContent = `Owner view: full permanent attendance history in Attendance_${shop.slug}.`;
+        const onTime = rows.filter(a => a.status === 'ON TIME').length;
+        const late = rows.filter(a => a.status === 'LATE').length;
+        statsDiv.innerHTML = `
+          <div class="bg-white rounded-2xl border border-stone-200 p-3.5 shadow-sm"><div class="text-xs text-stone-500">Total Days Present</div><div class="text-2xl font-extrabold text-stone-900">${rows.length}</div></div>
+          <div class="bg-white rounded-2xl border border-stone-200 p-3.5 shadow-sm"><div class="text-xs text-stone-500">On Time</div><div class="text-2xl font-extrabold text-emerald-700">${onTime}</div></div>
+          <div class="bg-white rounded-2xl border border-stone-200 p-3.5 shadow-sm"><div class="text-xs text-stone-500">Late Arrivals</div><div class="text-2xl font-extrabold text-red-600">${late}</div></div>`;
+      } else {
+        rows = rows.filter(a => a.date === TODAY && (currentUser.role === 'manager' || a.staff === currentUser.name));
+        document.getElementById('attScopeNotice').textContent = `Restricted view: today's (${TODAY}) attendance only.`;
+      }
+
+      document.getElementById('attTableBody').innerHTML = rows.length ? rows.map(a => `
+        <tr class="hover:bg-stone-50">
+          <td class="px-3 py-2.5">${a.date}</td>
+          <td class="px-3 py-2.5 font-semibold text-stone-900">${a.staff}</td>
+          <td class="px-3 py-2.5 uppercase text-[11px] text-stone-500">${a.role}</td>
+          <td class="px-3 py-2.5 font-mono text-emerald-700 font-bold">${a.inTime || '—'}</td>
+          <td class="px-3 py-2.5 font-mono text-stone-700 font-bold">${a.outTime || '—'}</td>
+          <td class="px-3 py-2.5 font-bold">${a.hours > 0 ? a.hours.toFixed(1) + ' hrs' : '—'}</td>
+          <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status==='LATE'?'bg-red-100 text-red-700':'bg-emerald-100 text-emerald-800'}">${a.status}</span></td>
+        </tr>`).join('') : `<tr><td colspan="7" class="px-4 py-8 text-center text-stone-400">No attendance records found.</td></tr>`;
+    }
+    function clockInOut(type) {
+      const shop = getShop();
+      const { date, time } = getISTDateTime();
+      const nowMin = getISTMinutesNow();
+      if (!state.attendance) state.attendance = [];
+      let rec = state.attendance.find(a => a.shopId === shop.id && a.date === date && a.staff === currentUser.name);
+      if (type === 'IN') {
+        if (rec) { showToast('You already clocked in today!', true); return; }
+        const cutoffMin = timeToMin(state.settings?.morningCutoff || '08:00');
+        const status = nowMin >= cutoffMin ? 'LATE' : 'ON TIME';
+        state.attendance.unshift({ id: 'A' + Date.now(), shopId: shop.id, date, staff: currentUser.name, role: currentUser.role, inTime: time, inMin: nowMin, outTime: '', status, hours: 0 });
+        showToast(`Clocked IN at ${time} (${status})!`);
+      } else {
+        if (!rec) { showToast('Please Clock In first!', true); return; }
+        if (rec.outTime) { showToast('Already clocked out today!', true); return; }
+        rec.outTime = time;
+        const startMin = typeof rec.inMin === 'number' ? rec.inMin : Math.round((rec.inHour || 8) * 60);
+        rec.hours = Math.max(0.1, (nowMin - startMin) / 60);
+        showToast(`Clocked OUT at ${time} (${rec.hours.toFixed(1)} hrs)!`);
+      }
+      saveState();
+      renderAttendanceTab();
+    }
+    // ---------- CASH DRAWER ----------
+    function renderCashDrawer() {
+      const shop = getShop();
+      document.getElementById('cashSheetTabName').textContent = `Cash_${shop.slug}`;
+      const ctw = getTimeWindowState();
+      const cAdmin = currentUser.role === 'admin';
+      document.getElementById('cashOpeningInput').disabled = !cAdmin && !ctw.morningOpen;
+      document.getElementById('cashActualInput').disabled = !cAdmin && !ctw.eveningOpen;
+      const opening = Number(document.getElementById('cashOpeningInput').value) || 0;
+      const cashSales = state.sales.filter(s => s.shopId===shop.id && s.date===TODAY && s.status!=='VOID' && s.paymentMode==='Cash').reduce((a,s)=>a+s.total,0);
+      const cashExp = state.expenses.filter(e => e.shopId===shop.id && e.date===TODAY && e.mode==='Cash').reduce((a,e)=>a+e.amount,0);
+      const expected = opening + cashSales - cashExp;
+
+      document.getElementById('cashSalesToday').textContent = formatINR(cashSales);
+      document.getElementById('cashExpToday').textContent = '-' + formatINR(cashExp);
+      document.getElementById('cashExpected').textContent = formatINR(expected);
+
+      const actualRaw = document.getElementById('cashActualInput').value;
+      const diffBox = document.getElementById('cashDiffBox');
+      const diffVal = document.getElementById('cashDiffVal');
+      if (actualRaw !== '') {
+        const diff = Number(actualRaw) - expected;
+        diffVal.textContent = (diff > 0 ? '+' : '') + formatINR(diff);
+        diffBox.className = 'p-3 rounded-xl text-sm font-bold flex justify-between items-center ' +
+          (diff === 0 ? 'bg-emerald-50 text-emerald-800' : diff < 0 ? 'bg-red-50 text-red-700' : 'bg-sky-50 text-sky-800');
+      } else {
+        diffVal.textContent = '—';
+        diffBox.className = 'p-3 rounded-xl text-sm font-bold flex justify-between items-center bg-stone-100 text-stone-700';
+      }
+
+      const hist = state.cashClosings.filter(c => c.shopId === shop.id);
+      document.getElementById('cashHistoryBody').innerHTML = hist.length ? hist.map(c => `
+        <tr>
+          <td class="px-2.5 py-2">${c.date}</td>
+          <td class="px-2.5 py-2 text-right">${formatINR(c.opening)}</td>
+          <td class="px-2.5 py-2 text-right">${formatINR(c.expected)}</td>
+          <td class="px-2.5 py-2 text-right font-bold">${formatINR(c.actual)}</td>
+          <td class="px-2.5 py-2 text-right font-bold ${c.diff<0?'text-red-600':c.diff>0?'text-sky-600':'text-emerald-700'}">${c.diff>0?'+':''}${formatINR(c.diff)}</td>
+          <td class="px-2.5 py-2">${c.by}</td>
+        </tr>`).join('') : `<tr><td colspan="6" class="px-3 py-5 text-center text-stone-400">No closings saved yet.</td></tr>`;
+    }
+    function saveCashClosing() {
+      const shop = getShop();
+      const opening = Number(document.getElementById('cashOpeningInput').value) || 0;
+      const cashSales = state.sales.filter(s => s.shopId===shop.id && s.date===TODAY && s.status!=='VOID' && s.paymentMode==='Cash').reduce((a,s)=>a+s.total,0);
+      const cashExp = state.expenses.filter(e => e.shopId===shop.id && e.date===TODAY && e.mode==='Cash').reduce((a,e)=>a+e.amount,0);
+      const expected = opening + cashSales - cashExp;
+      const actualRaw = document.getElementById('cashActualInput').value;
+      if (actualRaw === '') { showToast('Enter actual physical cash count first!', true); return; }
+      const actual = Number(actualRaw);
+      state.cashClosings.unshift({ shopId: shop.id, date: TODAY, opening, expected, actual, diff: actual - expected, by: currentUser.name });
+      saveState();
+      renderCashDrawer();
+      showToast(`Cash closing saved to Cash_${shop.slug}!`);
+    }
+
+    // ---------- OWNER DASHBOARD & PEAK HOURS ----------
+    function renderDashboard() {
+      const allowedIds = getAllowedShops().map(s=>s.id);
+      const filterShop = document.getElementById('peakShopFilter').value || 'ALL';
+      const validSales = state.sales.filter(s => s.status !== 'VOID' && allowedIds.includes(s.shopId) && (filterShop==='ALL' || s.shopId===filterShop));
+      const allExp = state.expenses.filter(e => allowedIds.includes(e.shopId) && (filterShop==='ALL' || e.shopId===filterShop));
+      const stockCost = Object.entries(state.dailyStock).reduce((sum, [k, items]) => {
+        const sid = k.split('_')[0];
+        if (!allowedIds.includes(sid) || (filterShop!=='ALL' && sid!==filterShop)) return sum;
+        return sum + Object.values(items).reduce((a,v)=>a+(Number(v.cost)||0),0);
+      }, 0);
+
+      const totalRev = validSales.reduce((a,r)=>a+r.total,0);
+      const totalExp = allExp.reduce((a,e)=>a+e.amount,0) + stockCost;
+      const estProfit = totalRev - totalExp;
+      const upiTotal = validSales.filter(r=>r.paymentMode==='UPI').reduce((a,r)=>a+r.total,0);
+
+      document.getElementById('ownerKpiGrid').innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm"><div class="text-xs text-stone-500">Valid Sales</div><div class="text-2xl font-extrabold text-stone-900 mt-1">${formatINR(totalRev)}</div></div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm"><div class="text-xs text-stone-500">Stock + Expenses</div><div class="text-2xl font-extrabold text-red-700 mt-1">${formatINR(totalExp)}</div></div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm"><div class="text-xs text-stone-500">Net Margin (Est.)</div><div class="text-2xl font-extrabold ${estProfit>=0?'text-emerald-700':'text-red-700'} mt-1">${formatINR(estProfit)}</div></div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm"><div class="text-xs text-stone-500">UPI Share</div><div class="text-2xl font-extrabold text-sky-700 mt-1">${totalRev?Math.round(upiTotal/totalRev*100):0}%</div></div>`;
+
+      // Peak-Hour Chart (7 AM to 9 PM -> 12 buckets or 8-19)
+      const hours = [8,9,10,11,12,13,14,15,16,17,18,19];
+      const byHour = {};
+      hours.forEach(h => byHour[h] = { amt:0, bills:0 });
+      validSales.forEach(s => {
+        const h = typeof s.hour === 'number' ? s.hour : 12;
+        const clamped = hours.includes(h) ? h : (h < 8 ? 8 : 19);
+        byHour[clamped].amt += s.total;
+        byHour[clamped].bills += 1;
+      });
+      const maxAmt = Math.max(1, ...Object.values(byHour).map(v=>v.amt));
+      let peakH = hours[0];
+      hours.forEach(h => { if (byHour[h].amt > byHour[peakH].amt) peakH = h; });
+      const fmtHr = h => h===12?'12P':h>12?`${h-12}P`:`${h}A`;
+      document.getElementById('peakHourBadge').textContent = byHour[peakH].amt > 0 ? `Peak: ${fmtHr(peakH)} (${formatINR(byHour[peakH].amt)})` : 'No sales yet';
+      document.getElementById('peakHourChart').innerHTML = hours.map(h => {
+        const d = byHour[h];
+        const pct = Math.max(4, Math.round((d.amt / maxAmt) * 100));
+        return `
+          <div class="flex flex-col items-center gap-1 h-full justify-end">
+            <span class="text-[10px] font-bold text-stone-500">${d.amt>0?`₹${d.amt}`:''}</span>
+            <div class="w-full max-w-[34px] rounded-t-lg transition-all ${h===peakH && d.amt>0?'bg-amber-600':'bg-amber-200 hover:bg-amber-400'}" style="height:${d.amt>0?pct:6}%" title="${fmtHr(h)}: ${formatINR(d.amt)} (${d.bills} bills)"></div>
+            <span class="text-[10px] font-semibold text-stone-600">${fmtHr(h)}</span>
+          </div>`;
+      }).join('');
+
+      document.getElementById('shopBreakdownList').innerHTML = getAllowedShops().map(sh => {
+        const sRev = state.sales.filter(r=>r.shopId===sh.id && r.status!=='VOID').reduce((a,r)=>a+r.total,0);
+        const sExp = state.expenses.filter(e=>e.shopId===sh.id).reduce((a,e)=>a+e.amount,0);
+        return `
+          <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between text-sm">
+            <div>
+              <div class="font-bold text-stone-900">${sh.name}</div>
+              <div class="text-[11px] text-stone-500 font-mono">Sales_${sh.slug} · Stock_${sh.slug}</div>
+            </div>
+            <div class="text-right">
+              <div class="font-extrabold text-emerald-700">${formatINR(sRev)}</div>
+              <div class="text-[11px] text-red-600">Exp: ${formatINR(sExp)}</div>
+            </div>
+          </div>`;
+      }).join('');
+
+      const itemTotals = {};
+      validSales.forEach(s => s.items.forEach(i => {
+        if (!itemTotals[i.name]) itemTotals[i.name] = { qty:0, rev:0 };
+        itemTotals[i.name].qty += i.qty; itemTotals[i.name].rev += i.qty*i.price;
+      }));
+      const top = Object.entries(itemTotals).sort((a,b)=>b[1].rev-a[1].rev).slice(0,5);
+      document.getElementById('topItemsList').innerHTML = top.map(([n,d],idx)=>`
+        <div class="flex justify-between py-2 border-b border-stone-100 last:border-0 text-sm">
+          <span><strong class="text-amber-700 mr-2">#${idx+1}</strong>${n}</span>
+          <span><strong>${formatINR(d.rev)}</strong> <span class="text-xs text-stone-400">(${d.qty})</span></span>
+        </div>`).join('') || '<p class="text-sm text-stone-400">No sales yet.</p>';
+    }
+
+    // ---------- MENU ADMIN ----------
+    function renderMenuAdmin() {
+      document.getElementById('menuAdminTable').innerHTML = state.menu.map(m => `
+        <tr class="hover:bg-stone-50">
+          <td class="px-4 py-3 font-semibold">${m.emoji||'🍵'} ${m.name}</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold">${m.category}</span></td>
+          <td class="px-4 py-3 text-right font-bold">${formatINR(m.price)}</td>
+          <td class="px-4 py-3 text-right space-x-2">
+            <button onclick="openMenuModal('${m.id}')" class="text-xs font-bold text-sky-700 hover:underline">Edit</button>
+            <button onclick="deleteMenuItem('${m.id}')" class="text-xs font-bold text-red-600 hover:underline">Delete</button>
+          </td>
+        </tr>`).join('');
+    }
+    function openMenuModal(id) {
+      document.getElementById('editMenuId').value = id||'';
+      if (id) {
+        const m = state.menu.find(x=>x.id===id);
+        document.getElementById('menuModalTitle').textContent = 'Edit Menu Item';
+        document.getElementById('menuName').value = m.name;
+        document.getElementById('menuCategory').value = m.category;
+        document.getElementById('menuPrice').value = m.price;
+        document.getElementById('menuEmoji').value = m.emoji||'🍵';
+      } else {
+        document.getElementById('menuModalTitle').textContent = 'Add Menu Item';
+        document.getElementById('menuForm').reset();
+        document.getElementById('menuEmoji').value = '🍵';
+      }
+      openModal('menuModal');
+    }
+    document.getElementById('menuForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('editMenuId').value;
+      const obj = { id: id||'M'+Date.now(), name: document.getElementById('menuName').value.trim(), category: document.getElementById('menuCategory').value, price: Number(document.getElementById('menuPrice').value), emoji: document.getElementById('menuEmoji').value.trim()||'🍵' };
+      if (id) state.menu[state.menu.findIndex(x=>x.id===id)] = obj; else state.menu.push(obj);
+      saveState(); closeModal('menuModal'); renderMenuAdmin(); renderMenuGrid(); showToast('Saved menu item.');
+    });
+    function deleteMenuItem(id) { state.menu = state.menu.filter(m=>m.id!==id); delete cart[id]; saveState(); renderMenuAdmin(); renderMenuGrid(); showToast('Deleted.'); }
+
+    // ---------- SHOPS ADMIN ----------
+    function renderShopsAdmin() {
+      document.getElementById('shopsGrid').innerHTML = state.shops.map(s => `
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm space-y-3">
+          <div class="flex justify-between items-start">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-stone-900 text-amber-400 text-[10px] font-bold">${s.id}</span>
+              <h3 class="font-extrabold text-stone-900 mt-1">${s.name}</h3>
+              <p class="text-xs text-stone-500">📍 ${s.location}</p>
+            </div>
+            <button onclick="openShopModal('${s.id}')" class="text-xs font-bold text-sky-700 hover:underline">Edit</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[10px] font-mono bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-emerald-900">
+            <div>Sales_${s.slug}</div><div>Stock_${s.slug}</div>
+            <div>Cash_${s.slug}</div><div>Void_${s.slug}</div>
+          </div>
+        </div>`).join('');
+    }
+    function openShopModal(id) {
+      document.getElementById('editShopId').value = id||'';
+      if (id) {
+        const s = getShop(id);
+        document.getElementById('shopModalTitle').textContent = 'Edit Shop';
+        document.getElementById('shopName').value = s.name;
+        document.getElementById('shopLocation').value = s.location;
+        document.getElementById('shopFooter').value = s.footer;
+      } else {
+        document.getElementById('shopModalTitle').textContent = 'Add New Shop';
+        document.getElementById('shopForm').reset();
+      }
+      openModal('shopModal');
+    }
+    document.getElementById('shopForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('editShopId').value;
+      const name = document.getElementById('shopName').value.trim();
+      const location = document.getElementById('shopLocation').value.trim();
+      const footer = document.getElementById('shopFooter').value.trim() || 'Thank you!';
+      if (id) { const s = getShop(id); s.name=name; s.location=location; s.footer=footer; }
+      else {
+        const newId = 'S' + (state.shops.length + 1);
+        const slug = makeSlug(name);
+        state.shops.push({ id:newId, name, slug, location, footer, billSeq:0 });
+        state.users.filter(u=>u.role==='admin').forEach(u => u.shopIds.push(newId));
+        showToast(`Added ${name} with dedicated Sales_${slug}, Stock_${slug}, Cash_${slug}, Void_${slug} tabs!`);
+      }
+      saveState(); closeModal('shopModal'); renderShopSelector(); renderShopsAdmin();
+    });
+
+    // ---------- USERS & PERMISSIONS ADMIN ----------
+    function saveTimeLockSettings() {
+      const ms = document.getElementById('cfgMorningStart').value;
+      const mc = document.getElementById('cfgMorningHr').value;
+      const es = document.getElementById('cfgEveningStart').value;
+      const ee = document.getElementById('cfgEveningEnd').value;
+      if (!ms || !mc || !es || !ee || timeToMin(ms) >= timeToMin(mc) || timeToMin(es) > timeToMin(ee)) {
+        showToast('Enter valid times (Morning Start < Cutoff, Evening Start <= End).', true);
+        return;
+      }
+      state.settings = { morningStart: ms, morningCutoff: mc, eveningStart: es, eveningEnd: ee };
+      saveState();
+      checkOwnerAlerts();
+      showToast(`Saved! Morning ${ms}–${mc}, Evening ${es}–${ee} IST.`);
+    }
+    function renderUsersAdmin() {
+      document.getElementById('cfgMorningStart').value = state.settings.morningStart || '05:00';
+      document.getElementById('cfgMorningHr').value = state.settings.morningCutoff || '08:00';
+      document.getElementById('cfgEveningStart').value = state.settings.eveningStart || '20:00';
+      document.getElementById('cfgEveningEnd').value = state.settings.eveningEnd || '23:59';
+      document.getElementById('usersAdminTable').innerHTML = state.users.map(u => {
+        const pBadges = u.role==='admin'
+          ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">ALL ACCESS</span>'
+          : PERM_DEFS.filter(p => u.perms && u.perms[p.key]).map(p => `<span class="inline-block px-1.5 py-0.5 rounded bg-stone-100 text-stone-700 text-[10px] font-semibold mr-1 mb-1">${p.label.split('(')[0]}</span>`).join('');
+        const sBadges = u.role==='admin'
+          ? '<span class="text-xs font-bold text-amber-800">All Shops</span>'
+          : u.shopIds.map(id => { const s=getShop(id); return s?`<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold mr-1">${s.id}</span>`:''; }).join('');
+        return `
+          <tr class="hover:bg-stone-50 align-top">
+            <td class="px-4 py-3"><div class="font-bold text-stone-900">${u.name}</div><div class="font-mono text-xs text-stone-500">${u.username}</div></td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${u.role==='admin'?'bg-amber-100 text-amber-900':u.role==='manager'?'bg-purple-100 text-purple-900':'bg-stone-200 text-stone-700'}">${u.role}</span></td>
+            <td class="px-4 py-3">${sBadges}</td>
+            <td class="px-4 py-3 max-w-xs">${pBadges}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+              <button onclick="openUserModal('${u.id}')" class="text-xs font-bold text-sky-700 hover:underline">Edit</button>
+              ${u.id!==currentUser.id?`<button onclick="deleteUser('${u.id}')" class="text-xs font-bold text-red-600 hover:underline">Delete</button>`:''}
+            </td>
+          </tr>`;
+      }).join('');
+    }
+    function applyRolePreset() {
+      const role = document.getElementById('userRole').value;
+      document.getElementById('userShopChecklistWrap').classList.toggle('hidden', role==='admin');
+      document.getElementById('userPermWrap').classList.toggle('hidden', role==='admin'); document.getElementById('userSalesScopeWrap').classList.toggle('hidden', role==='admin');
+      if (role==='manager') {
+        document.querySelectorAll('.perm-chk').forEach(c => c.checked = true);
+        const recv = document.querySelector('.perm-chk[value="stockRecvView"]'); if (recv) recv.checked = false; const cl = document.querySelector('.perm-chk[value="stockClose"]'); if (cl) cl.checked = false;
+      } else if (role==='staff') {
+        const defaults = ['billing','salesView','stockOpen','stockRecvView','stockClose','cashDrawer'];
+        document.querySelectorAll('.perm-chk').forEach(c => c.checked = defaults.includes(c.value));
+      }
+    }
+    function openUserModal(id) {
+      document.getElementById('editUserId').value = id||'';
+      let selShops = [], selPerms = { billing:true, salesView:true, stockExpense:true, stockReceive:true, cashDrawer:true };
+      if (id) {
+        const u = state.users.find(x=>x.id===id);
+        document.getElementById('userModalTitle').textContent = 'Edit User & Permissions';
+        document.getElementById('userFullName').value = u.name;
+        document.getElementById('userName').value = u.username;
+        document.getElementById('userPass').value = u.password;
+        document.getElementById('userRole').value = u.role; document.getElementById('userSalesScope').value = u.salesScope || 'last10';
+        selShops = u.shopIds || [];
+        selPerms = u.perms || {};
+      } else {
+        document.getElementById('userModalTitle').textContent = 'Create User & Permissions';
+        document.getElementById('userForm').reset();
+        document.getElementById('userRole').value = 'staff'; document.getElementById('userSalesScope').value = 'last10';
+      }
+      document.getElementById('userShopCheckboxes').innerHTML = state.shops.map(s => `
+        <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
+          <input type="checkbox" class="shop-chk accent-amber-600 w-4 h-4" value="${s.id}" ${selShops.includes(s.id)?'checked':''} />
+          <span>${s.name}</span>
+        </label>`).join('');
+      document.getElementById('userPermCheckboxes').innerHTML = PERM_DEFS.map(p => `
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" class="perm-chk accent-amber-600 w-4 h-4" value="${p.key}" ${selPerms[p.key]?'checked':''} />
+          <span>${p.label}</span>
+        </label>`).join('');
+      document.getElementById('userShopChecklistWrap').classList.toggle('hidden', document.getElementById('userRole').value==='admin');
+      document.getElementById('userPermWrap').classList.toggle('hidden', document.getElementById('userRole').value==='admin');
+      openModal('userModal');
+    }
+    document.getElementById('userForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('editUserId').value;
+      const role = document.getElementById('userRole').value;
+      const shopIds = role==='admin' ? state.shops.map(s=>s.id) : Array.from(document.querySelectorAll('.shop-chk:checked')).map(c=>c.value);
+      if (role!=='admin' && !shopIds.length) { showToast('Select at least one shop!', true); return; }
+      const perms = {};
+      PERM_DEFS.forEach(p => perms[p.key] = role==='admin' ? true : !!document.querySelector(`.perm-chk[value="${p.key}"]`)?.checked);
+      const salesScope = role==='admin' ? 'all' : document.getElementById('userSalesScope').value; const obj = { id: id||'U'+Date.now(), name: document.getElementById('userFullName').value.trim(), username: document.getElementById('userName').value.trim(), password: document.getElementById('userPass').value, role, shopIds, salesScope, perms };
+      if (id) state.users[state.users.findIndex(x=>x.id===id)] = obj; else state.users.push(obj);
+      saveState(); closeModal('userModal'); renderUsersAdmin(); showToast('Saved user permissions.');
+    });
+    function deleteUser(id) { state.users = state.users.filter(u=>u.id!==id); saveState(); renderUsersAdmin(); showToast('User removed.'); }
+
+    // ---------- SETUP SNIPPETS ----------
+    const ZOHO_SNIPPET = `// Zoho Sheet API v2 — India DC (sheet.zoho.in)
+// Keep your workbook RESTRICTED. Run these from Zoho Flow / Deluge / backend.
+const RESOURCE_ID = 'zy636f8ba5667f99147fe9e88128fad15d2d9';
+const BASE = 'https://sheet.zoho.in/api/v2/' + RESOURCE_ID;
+
+// SIDE-BY-SIDE LAYOUT inside Stock_<Shop> (easy owner scan per day!):
+// LEFT HALF  (Cols A–H): Date | Item | Unit | Opening | Bought | Received | Evening_Left | Daily_Used
+// Col I:     BLANK SEPARATOR
+// RIGHT HALF (Cols J–O): Date | Time | Expense_Item | Qty_Note | Paid_From | Amount_INR
+// Each day's stock rows & expense rows sit in parallel side-by-side!
+
+// Auto-create ALL 4 dedicated tabs whenever Admin adds a new shop:
+function createShopTabs(shopSlug) {
+  ['Sales_', 'Stock_', 'Cash_', 'Void_'].forEach(prefix => {
+    // POST to BASE with Authorization: Zoho-oauthtoken <TOKEN>
+    // body: method=worksheet.insert&worksheet_name=\${prefix}\${shopSlug}
+  });
+}
+
+// Record sale strictly into THAT shop's tab (never mixes Shop 1 & Shop 2):
+// body: method=worksheet.jsondata.append&worksheet_name=Sales_\${shopSlug}&header_row=1&json_data=[{
+//   Bill_No, Status, Date, Time, Hour, Staff, Items_Sold, Total_Qty, Subtotal, Discount, Grand_Total, Payment_Mode, Customer_Phone
+// }]`;
+
+    const FORMULA_SNIPPET = `// Add a "Peak_Hour" column (col E) in each Sales_<Shop> tab:
+=HOUR(D2)
+
+// Owner Dashboard Peak-Hour Revenue Formula (for hour 9 AM in cell B2):
+=SUMIFS(Sales_Main_Market!K:K, Sales_Main_Market!B:B, "VALID", Sales_Main_Market!E:E, 9)
+
+// Combined Peak-Hour Bills Count across Shop 1 + Shop 2:
+=COUNTIFS(Sales_Main_Market!B:B,"VALID",Sales_Main_Market!E:E,9) + COUNTIFS(Sales_Station_Road!B:B,"VALID",Sales_Station_Road!E:E,9)`;
+
+    function populateSetupSnippets() {
+      document.getElementById('zohoBlock').textContent = ZOHO_SNIPPET;
+      document.getElementById('formulaBlock').textContent = FORMULA_SNIPPET;
+    }
+    function copySnippet(id, label) {
+      const text = document.getElementById(id).textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(()=>showToast(`${label} copied!`)).catch(()=>fallbackCopy(text,label));
+      } else fallbackCopy(text, label);
+    }
+    function fallbackCopy(text, label) {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(`${label} copied!`); } catch(e) { showToast('Copy manually', true); }
+      document.body.removeChild(ta);
+    }
+    populateSetupSnippets();
+  </script>
+</body>
+</html>
