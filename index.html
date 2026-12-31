@@ -553,9 +553,9 @@
             </div>
             <label class="flex items-center gap-2 text-xs font-bold"><input id="cfgResetLeaves" type="checkbox" onchange="toggleLeaveReset(this.checked)" class="w-4 h-4 accent-amber-600" /> Auto-Reset</label>
           </div>
-          <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
-            <input id="newOwnerPass" type="password" placeholder="New Owner password" class="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-sm" />
-            <button onclick="changeOwnerPassword()" class="rounded-xl bg-stone-900 text-white font-bold px-4 py-2 text-xs">Change My Password</button>
+          <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm space-y-1">
+            <h3 class="font-bold text-stone-900 text-sm">🔒 Owner Password (Cloudflare Secret)</h3>
+            <p class="text-xs text-stone-600">Stored securely in Cloudflare Worker Secrets (never inside index.html). To change or recover it, update <strong>OWNER_PASSWORD</strong> inside your Cloudflare Dashboard → <strong>chaipoint-api</strong> → Settings → Variables and Secrets.</p>
           </div>
         </div>
 
@@ -723,9 +723,7 @@
     const CONFIG = {
       STORAGE_KEY: 'chaikaadda_pos_v4',
       WORKER_URL: 'https://chaipoint-api.sairaju-workspace.workers.dev',
-      TIMEZONE: 'Asia/Kolkata',
-      DEFAULT_ADMIN_USER: 'admin',
-      DEFAULT_ADMIN_PASS: 'admin123'
+      TIMEZONE: 'Asia/Kolkata'
     };
 
     const PERM_DEFS = [
@@ -794,7 +792,7 @@
       ],
       users: [
         {
-          id:'U1', name:'Owner', phone:'', username:CONFIG.DEFAULT_ADMIN_USER, password:CONFIG.DEFAULT_ADMIN_PASS,
+          id:'U1', name:'Owner', phone:'', username:'owner', password:'',
           role:'admin', shopIds:['S1','S2'], salesScope:'all', attScope:'year',
           leaveQuota:12, leavesUsed:0, lastSalary:null,
           perms: Object.fromEntries(PERM_DEFS.map(p => [p.key, true]))
@@ -824,6 +822,7 @@
     if (!state.messages) state.messages = [];
     if (!state.customRoles) state.customRoles = [];
     if (!state.investments) state.investments = [];
+    { const adm = state.users.find(u => u.role === 'admin'); if (adm) adm.password = ''; }
     if (!state.roles || !state.roles.length) {
       state.roles = [
         { key:'staff', label:'Staff' },
@@ -941,12 +940,39 @@
     }
 
     // ---------- AUTH ----------
-    document.getElementById('loginForm').addEventListener('submit', e => {
+    document.getElementById('loginForm').addEventListener('submit', async e => {
       e.preventDefault();
       const u = document.getElementById('loginUser').value.trim().toLowerCase();
       const p = document.getElementById('loginPass').value;
-      const found = state.users.find(x => x.username.toLowerCase() === u && x.password === p);
       const err = document.getElementById('loginError');
+      err.classList.add('hidden');
+
+      let found = state.users.find(x => x.role !== 'admin' && x.username.toLowerCase() === u && x.password === p);
+
+      if (!found) {
+        try {
+          const url = state.settings.workerUrl || CONFIG.WORKER_URL;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'ownerLogin', username: u, password: p })
+          });
+          const data = await res.json();
+          if (data && data.ok && data.isOwner) {
+            found = state.users.find(x => x.role === 'admin');
+            if (!found) {
+              found = { id:'U1', name:'Owner', phone:'', username:u, password:'', role:'admin', shopIds:state.shops.map(s=>s.id), salesScope:'all', attScope:'year', leaveQuota:12, leavesUsed:0, lastSalary:null, perms:Object.fromEntries(PERM_DEFS.map(pm=>[pm.key,true])) };
+              state.users.unshift(found);
+              saveState();
+            }
+          }
+        } catch (netErr) {
+          err.textContent = 'Could not reach login server. Check internet connection.';
+          err.classList.remove('hidden');
+          return;
+        }
+      }
+
       if (!found) { err.textContent = 'Invalid username or password. Contact Owner.'; err.classList.remove('hidden'); return; }
       currentUser = found;
       const allowed = getAllowedShops();
@@ -955,7 +981,7 @@
       activeShopId = allowed[0].id;
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
-      const roleDisp = found.role === 'admin' ? 'OWNER' : found.role === 'coadmin' ? 'CO-ADMIN' : found.role.toUpperCase();
+      const roleDisp = found.role === 'admin' ? 'OWNER' : getRoleLabel(found.role).toUpperCase();
       document.getElementById('activeUserLabel').textContent = `${found.name} • ${roleDisp}`;
       renderShopSelector();
       setPaymentMode('Cash');
