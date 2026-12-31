@@ -57,7 +57,7 @@
         <form id="loginForm" class="space-y-4">
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Username</label>
-            <input id="loginUser" type="text" required autocomplete="off" placeholder="admin, manager, ramesh, suresh"
+            <input id="loginUser" type="text" required autocomplete="off" placeholder="Enter your username"
               class="w-full rounded-xl border border-gray-300 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500" />
           </div>
           <div>
@@ -72,27 +72,7 @@
           </button>
         </form>
 
-        <div class="border-t border-gray-100 pt-4">
-          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2.5 text-center">Quick Demo Roles (Tap to Test)</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="quickLogin('admin','admin123')"
-              class="rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-900 transition">
-              👑 Owner (Admin)<br><span class="font-normal text-amber-700">Full Access · All Shops</span>
-            </button>
-            <button type="button" onclick="quickLogin('manager','2222')"
-              class="rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 px-3 py-2 text-xs font-semibold text-purple-900 transition">
-              🧑‍💼 Manager<br><span class="font-normal text-purple-700">Stock Buy + Sales (All)</span>
-            </button>
-            <button type="button" onclick="quickLogin('ramesh','1234')"
-              class="rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 text-xs font-semibold text-emerald-900 transition">
-              👤 Ramesh (Staff)<br><span class="font-normal text-emerald-700">Shop 1 · Last 10 Today</span>
-            </button>
-            <button type="button" onclick="quickLogin('suresh','5678')"
-              class="rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3 py-2 text-xs font-semibold text-sky-900 transition">
-              👤 Suresh (Staff)<br><span class="font-normal text-sky-700">Shop 2 · Last 10 Today</span>
-            </button>
-          </div>
-        </div>
+        <p class="text-[11px] text-center text-gray-400">Authorized staff only. Forgot your PIN? Contact the Owner to reset it.</p>
       </div>
     </div>
   </div>
@@ -592,6 +572,20 @@
             </button>
           </div>
         </div>
+        <!-- Owner Change Password Card -->
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-stone-900 text-sm sm:text-base">Change Owner Password</h3>
+              <p class="text-xs text-stone-500 mt-0.5">Only you (Owner) can change your password or reset any staff/manager password below.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="newOwnerPass" type="password" placeholder="New password (min 4 chars)" class="rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+              <button onclick="changeOwnerPassword()" class="rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold px-4 py-2 text-xs sm:text-sm transition">Update Password</button>
+            </div>
+          </div>
+        </div>
+
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -620,6 +614,14 @@
 
       <!-- TAB: SHEET SETUP -->
       <section id="tab-setup" class="tab-panel hidden space-y-5">
+        <div class="bg-emerald-50 border border-emerald-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-emerald-950 text-sm">🟢 Live Cloudflare Worker Connected</h3>
+            <p class="text-xs text-emerald-800 font-mono break-all">https://chaipoint-api.sairaju-workspace.workers.dev</p>
+          </div>
+          <button onclick="testWorkerSync()" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 text-xs shrink-0 transition">Test Connection</button>
+        </div>
+
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5">
           <h2 class="text-lg font-extrabold text-amber-950">Dedicated Multi-Tab Architecture (Zero Mixing Across Shops)</h2>
           <p class="text-sm text-amber-900 mt-1.5">Keep your **Zoho Sheet** (`zy636f8ba5667f99147fe9e88128fad15d2d9`) set to **Restricted**. When you add a new shop in the future, your backend automatically inserts dedicated tabs named after that shop:</p>
@@ -870,6 +872,7 @@
 
     const DEFAULT_DATA = {
       settings: {
+        workerUrl: 'https://chaipoint-api.sairaju-workspace.workers.dev',
         morningStart: '05:00',
         morningCutoff: '08:00',
         eveningStart: '20:00',
@@ -939,7 +942,8 @@
 
     const STORAGE_KEY = 'chaipoint_pos_v2';
     let state = loadState();
-    if (!state.settings || !state.settings.morningStart) state.settings = { morningStart: '05:00', morningCutoff: '08:00', eveningStart: '20:00', eveningEnd: '23:59' };
+    if (!state.settings || !state.settings.morningStart) state.settings = { workerUrl: 'https://chaipoint-api.sairaju-workspace.workers.dev',
+        morningStart: '05:00', morningCutoff: '08:00', eveningStart: '20:00', eveningEnd: '23:59' };
     if (!state.attendance) state.attendance = [];
     seedInitialStock();
     let currentUser = null;
@@ -987,6 +991,32 @@
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
     }
     function formatINR(n) { return '₹' + (Number(n) || 0).toLocaleString('en-IN'); }
+    async function syncToZoho(payload) {
+      const url = (state.settings && state.settings.workerUrl) || '';
+      if (!url) return null;
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        return await res.json();
+      } catch (e) {
+        console.warn('Zoho sync failed:', e);
+        showToast('Saved locally (Zoho sync offline — check internet/Worker)', true);
+        return null;
+      }
+    }
+    async function testWorkerSync() {
+      const url = (state.settings && state.settings.workerUrl) || '';
+      try {
+        const res = await fetch(url);
+        const txt = await res.text();
+        showToast('Connected! Worker says: ' + txt.slice(0, 40));
+      } catch (e) {
+        showToast('Could not reach Worker URL. Check deployment.', true);
+      }
+    }
     function makeSlug(name) {
       return name.replace(/^chaipoint\s*[-–]?\s*/i, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 22) || 'Shop';
     }
@@ -1012,7 +1042,7 @@
     function attemptLogin(username, password) {
       const err = document.getElementById('loginError');
       const user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
-      if (!user) { err.textContent = 'Invalid username or PIN.'; err.classList.remove('hidden'); return; }
+      if (!user) { err.textContent = 'Invalid username or password. Contact Owner if locked out.'; err.classList.remove('hidden'); return; }
       currentUser = user;
       const allowed = getAllowedShops();
       if (!allowed.length) { err.textContent = 'No shop assigned to this user.'; err.classList.remove('hidden'); return; }
@@ -1174,6 +1204,7 @@
       shop.billSeq = (shop.billSeq || 0) + 1;
       const billNo = `${shop.id}-${String(shop.billSeq).padStart(4,'0')}`;
       const { date, time, hour } = getISTDateTime();
+      const saleCustomerVal = document.getElementById('billCustomer').value.trim();
       state.sales.unshift({
         billNo, shopId: shop.id, status: 'VALID', date, time, hour,
         staff: currentUser.name, customer: document.getElementById('billCustomer').value.trim(),
@@ -1182,6 +1213,16 @@
       });
       saveState();
       clearCart();
+      syncToZoho({
+        action: 'appendRow',
+        tabName: `Sales_${shop.slug}`,
+        row: {
+          Bill_No: billNo, Status: 'VALID', Date: date, Time: time, Hour: hour,
+          Staff: currentUser.name, Items: items.map(i=>`${i.name} x${i.qty}`).join(', '),
+          Qty: qty, Subtotal: subtotal, Discount: discount, Total: total,
+          Payment_Mode: paymentMode, Customer: saleCustomerVal
+        }
+      });
       showToast(`Saved ${billNo} (${formatINR(total)}) to Sales_${shop.slug}!`);
       if (shouldPrint) openReceiptModal(billNo);
     }
@@ -1293,6 +1334,11 @@
       saveState();
       closeModal('voidModal');
       renderSalesTab();
+      syncToZoho({
+        action: 'appendRow',
+        tabName: `Void_${getShop(s.shopId).slug}`,
+        row: { Bill_No: billNo, Date: s.date, Void_Time: s.voidTime, Original_Amt: s.total, Voided_By: s.voidBy, Reason: s.voidReason }
+      });
       showToast(`Bill ${billNo} voided & logged in Void_${getShop(s.shopId).slug}.`);
     });
     function exportCurrentShopCSV() {
@@ -1476,6 +1522,11 @@
       saveState();
       document.getElementById('expenseForm').reset();
       renderStockTab();
+      syncToZoho({
+        action: 'appendRow',
+        tabName: `Stock_${getShop().slug}`,
+        row: { Date_Exp: date, Time_Exp: time, Expense_Item: state.expenses[0].item, Qty_Note: state.expenses[0].qty, Paid_From: state.expenses[0].mode, Amount_INR: state.expenses[0].amount }
+      });
       showToast(`Expense logged to Stock_${getShop().slug}!`);
     });
 
@@ -1540,6 +1591,11 @@
         rec.outTime = time;
         const startMin = typeof rec.inMin === 'number' ? rec.inMin : Math.round((rec.inHour || 8) * 60);
         rec.hours = Math.max(0.1, (nowMin - startMin) / 60);
+        syncToZoho({
+          action: 'appendRow',
+          tabName: `Attendance_${shop.slug}`,
+          row: { Date: date, Staff: rec.staff, Role: rec.role, Clock_In: rec.inTime, Clock_Out: rec.outTime, Hours: Number(rec.hours.toFixed(1)), Status: rec.status }
+        });
         showToast(`Clocked OUT at ${time} (${rec.hours.toFixed(1)} hrs)!`);
       }
       saveState();
@@ -1598,6 +1654,11 @@
       state.cashClosings.unshift({ shopId: shop.id, date: TODAY, opening, expected, actual, diff: actual - expected, by: currentUser.name });
       saveState();
       renderCashDrawer();
+      syncToZoho({
+        action: 'appendRow',
+        tabName: `Cash_${shop.slug}`,
+        row: { Date: TODAY, Opening_Float: opening, Cash_Sales: cashSales, Cash_Expenses: cashExp, Expected_Cash: expected, Actual_Cash: actual, Diff: actual - expected, Saved_By: currentUser.name }
+      });
       showToast(`Cash closing saved to Cash_${shop.slug}!`);
     }
 
@@ -1761,12 +1822,24 @@
         const slug = makeSlug(name);
         state.shops.push({ id:newId, name, slug, location, footer, billSeq:0 });
         state.users.filter(u=>u.role==='admin').forEach(u => u.shopIds.push(newId));
-        showToast(`Added ${name} with dedicated Sales_${slug}, Stock_${slug}, Cash_${slug}, Void_${slug} tabs!`);
+        syncToZoho({ action: 'createShopTabs', slug });
+        syncToZoho({ action: 'appendRow', tabName: 'Shops', row: { Shop_ID: newId, Shop_Name: name, Slug: slug, Location: location, Footer: footer, Bill_Seq: 0 } });
+        showToast(`Creating 5 tabs for ${name} in Zoho Sheet...`);
       }
       saveState(); closeModal('shopModal'); renderShopSelector(); renderShopsAdmin();
     });
 
     // ---------- USERS & PERMISSIONS ADMIN ----------
+    function changeOwnerPassword() {
+      if (!currentUser || currentUser.role !== 'admin') return;
+      const np = document.getElementById('newOwnerPass').value;
+      if (!np || np.length < 4) { showToast('Password must be at least 4 characters.', true); return; }
+      const me = state.users.find(u => u.id === currentUser.id);
+      if (me) { me.password = np; currentUser.password = np; }
+      saveState();
+      document.getElementById('newOwnerPass').value = '';
+      showToast('Owner password updated successfully!');
+    }
     function saveTimeLockSettings() {
       const ms = document.getElementById('cfgMorningStart').value;
       const mc = document.getElementById('cfgMorningHr').value;
