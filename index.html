@@ -75,9 +75,6 @@
         </button>
 
         <div class="flex items-center gap-2">
-          <button id="retryPendingBtn" onclick="retryPendingSync()" class="hidden rounded-xl bg-amber-500 text-stone-950 font-bold px-3 py-1.5 text-xs animate-pulse">
-            Retry Sync (<span id="pendingCount">0</span>)
-          </button>
           <select id="shopSelector" onchange="onShopChange(this.value)"
             class="bg-stone-800 border border-stone-700 text-white text-xs sm:text-sm font-medium rounded-xl px-2.5 py-2 max-w-[155px] sm:max-w-[230px] focus:outline-none focus:ring-2 focus:ring-amber-500">
           </select>
@@ -857,10 +854,9 @@
 
     // ---------- AUTO SYNC WITH RETRY QUEUE ----------
     function updatePendingBtn() {
-      const n = (state.pendingQueue || []).length;
-      const btn = document.getElementById('retryPendingBtn');
-      if (btn) { btn.classList.toggle('hidden', n === 0); document.getElementById('pendingCount').textContent = n; }
+      // Retry Sync button removed — pending items auto-sync silently in the background
     }
+    window.addEventListener('online', () => { if ((state.pendingQueue || []).length) retryPendingSync(true); });
     async function syncToZoho(payload, skipQueue) {
       const url = (state.settings && state.settings.workerUrl) || CONFIG.WORKER_URL;
       try {
@@ -873,11 +869,13 @@
           state.pendingQueue = state.pendingQueue || [];
           state.pendingQueue.push(payload);
           saveState();
+          showToast('⚠️ Zoho Sheet sync failed — saved locally and will retry automatically.', true);
+          if (typeof checkOwnerAlerts === 'function') checkOwnerAlerts();
         }
         return null;
       }
     }
-    async function retryPendingSync() {
+    async function retryPendingSync(silent) {
       const q = [...(state.pendingQueue || [])];
       if (!q.length) return;
       state.pendingQueue = [];
@@ -888,7 +886,9 @@
       }
       state.pendingQueue = failed;
       saveState();
-      showToast(failed.length ? `${failed.length} item(s) still pending.` : 'All pending records synced!', failed.length > 0);
+      if (typeof checkOwnerAlerts === 'function') checkOwnerAlerts();
+      if (!failed.length) showToast('All pending records synced to Zoho Sheet!');
+      else if (!silent) showToast(`⚠️ ${failed.length} record(s) still not synced to Zoho Sheet.`, true);
     }
 
     // ---------- HELPERS ----------
@@ -987,7 +987,7 @@
       setPaymentMode('Cash');
       applyNavPerms();
       checkOwnerAlerts();
-      updatePendingBtn();
+      retryPendingSync(true);
       goHome();
     });
     function logout() {
@@ -1061,6 +1061,8 @@
       if (!currentUser || !hasPerm('dashboard')) return;
       const tw = getTW();
       const alerts = [];
+      const pendingN = (state.pendingQueue || []).length;
+      if (pendingN > 0) alerts.push(`⚠️ ${pendingN} record(s) failed to sync to Zoho Sheet — will retry automatically when connection is restored`);
       state.shops.forEach(sh => {
         const b = state.dailyStock[`${sh.id}_${TODAY}`];
         const opened = b && Object.values(b).some(v => Number(v.opening) > 0);
