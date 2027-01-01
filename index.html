@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f8f7f4; color: #1c1917; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #ffffff; color: #1c1917; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .nav-active { background: #d97706 !important; color: #fff !important; box-shadow: 0 1px 2px rgba(0,0,0,0.18); }
@@ -22,6 +22,74 @@
     .btn-red { background: #dc2626; color: #fff; } .btn-red:hover { background: #b91c1c; }
     .btn-ghost { background: #fff; border: 1px solid #d6d3d1; color: #44403c; } .btn-ghost:hover { background: #f5f5f4; }
     .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 700; }
+    /* Animated Chai Café Front Page Background */
+
+    /* Global Floating Menu Emojis (White Background, Never Blocks Text/Clicks) */
+    #emojiFloatBg {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+      background: #ffffff;
+    }
+    .float-emoji {
+      position: fixed;
+      user-select: none;
+      pointer-events: none;
+      opacity: 0.85;
+      line-height: 1;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.08));
+      animation: floatEmojiDrift ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    @keyframes floatEmojiDrift {
+      0% { transform: translate(0px, 0px) rotate(-10deg) scale(0.96); }
+      50% { transform: translate(18px, -24px) rotate(12deg) scale(1.08); }
+      100% { transform: translate(-14px, -42px) rotate(-6deg) scale(1.0); }
+    }
+    #loginScreen, #appShell { position: relative; z-index: 1; }
+    .chai-hero-bg { background: transparent !important; animation: none !important; }
+
+    .chai-hero-bg {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #3b1d0a 0%, #78350f 35%, #b45309 68%, #f59e0b 100%);
+      background-size: 200% 200%;
+      animation: chaiGradientShift 14s ease infinite;
+    }
+    @keyframes chaiGradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .chai-steam {
+      position: absolute;
+      bottom: -40px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(255,248,231,0.34) 0%, rgba(254,243,199,0.08) 55%, rgba(255,255,255,0) 75%);
+      filter: blur(18px);
+      animation: steamRise linear infinite;
+      pointer-events: none;
+    }
+    @keyframes steamRise {
+      0% { transform: translateY(0) translateX(0) scale(0.9); opacity: 0; }
+      20% { opacity: 0.7; }
+      60% { transform: translateY(-48vh) translateX(22px) scale(1.25); opacity: 0.45; }
+      100% { transform: translateY(-108vh) translateX(-18px) scale(1.65); opacity: 0; }
+    }
+    .chai-bokeh {
+      position: absolute;
+      border-radius: 9999px;
+      background: rgba(254, 240, 138, 0.14);
+      filter: blur(6px);
+      animation: bokehFloat ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    @keyframes bokehFloat {
+      from { transform: translateY(0px) translateX(0px); opacity: 0.25; }
+      to { transform: translateY(-28px) translateX(18px); opacity: 0.65; }
+    }
     @media print {
       body * { visibility: hidden !important; }
       #receiptPrintArea, #receiptPrintArea * { visibility: visible !important; }
@@ -35,33 +103,50 @@
     }
   </style>
 </head>
-<body class="min-h-screen antialiased">
+<body class="min-h-screen antialiased bg-white">
+  <!-- GLOBAL FLOATING MENU EMOJIS (never blocks clicks or text) -->
+  <div id="emojiFloatBg" aria-hidden="true"></div>
 
   <!-- TOAST -->
   <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-lg text-white"></div>
 
-  <!-- LOGIN SCREEN -->
-  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-stone-950 via-stone-900 to-amber-950">
-    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-stone-200/30">
-      <div class="px-8 py-7 bg-stone-900 text-white text-center">
-        <div class="mx-auto w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl mb-3">☕</div>
-        <h1 class="text-2xl font-extrabold tracking-tight">Chai Ka Adda POS</h1>
-        <p class="text-xs text-stone-400 mt-1">Real-Time Multi-Shop Operations & Billing</p>
+  <!-- LOGIN SCREEN (Animated Warm Chai Café Theme) -->
+  <div id="loginScreen" class="chai-hero-bg min-h-screen flex items-center justify-center p-4">
+    <!-- Transparent layer over global white floating menu emojis -->
+    <div class="hidden">
+    <div class="chai-steam" style="left:8%;width:220px;height:220px;animation-duration:13s;animation-delay:0s;"></div>
+    <div class="chai-steam" style="left:28%;width:300px;height:300px;animation-duration:17s;animation-delay:3s;"></div>
+    <div class="chai-steam" style="left:55%;width:260px;height:260px;animation-duration:15s;animation-delay:1.5s;"></div>
+    <div class="chai-steam" style="left:78%;width:240px;height:240px;animation-duration:14s;animation-delay:4.5s;"></div>
+    <!-- Floating warm café bokeh lights -->
+    <div class="chai-bokeh" style="top:14%;left:12%;width:72px;height:72px;animation-duration:6s;"></div>
+    <div class="chai-bokeh" style="top:22%;right:14%;width:96px;height:96px;animation-duration:8s;"></div>
+    <div class="chai-bokeh" style="bottom:18%;left:18%;width:64px;height:64px;animation-duration:7s;"></div>
+    <div class="chai-bokeh" style="bottom:12%;right:22%;width:84px;height:84px;animation-duration:9s;"></div>
+    <!-- Subtle floating café icons -->
+    <div class="pointer-events-none select-none absolute top-10 left-10 text-5xl opacity-20 animate-bounce" style="animation-duration:5s;">☕</div>
+    <div class="pointer-events-none select-none absolute bottom-12 right-12 text-5xl opacity-20 animate-bounce" style="animation-duration:6.5s;">🫖</div></div>
+
+    <div class="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-amber-200/60">
+      <div class="px-8 py-7 bg-gradient-to-br from-amber-900 via-amber-800 to-orange-700 text-white text-center relative">
+        <div class="mx-auto w-16 h-16 rounded-2xl bg-white/15 border border-amber-200/40 flex items-center justify-center text-4xl mb-3 shadow-inner">☕</div>
+        <h1 class="text-2xl font-extrabold tracking-tight">Chai Ka Adda</h1>
+        <p class="text-xs text-amber-100/90 mt-1 font-medium">Fresh Brews • Live Operations & Billing</p>
       </div>
       <form id="loginForm" class="p-8 space-y-4">
         <div>
-          <label class="lbl">Username</label>
-          <input id="loginUser" required autocomplete="username" placeholder="Enter your username" class="inp py-2.5" />
+          <label class="lbl text-amber-950">Username</label>
+          <input id="loginUser" required autocomplete="username" placeholder="Enter your username" class="inp py-2.5 border-amber-200 focus:border-amber-600" />
         </div>
         <div>
-          <label class="lbl">Password</label>
-          <input id="loginPass" type="password" required autocomplete="current-password" placeholder="Enter your password" class="inp py-2.5" />
+          <label class="lbl text-amber-950">Password</label>
+          <input id="loginPass" type="password" required autocomplete="current-password" placeholder="Enter your password" class="inp py-2.5 border-amber-200 focus:border-amber-600" />
         </div>
         <p id="loginError" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
-        <button id="loginBtn" type="submit" class="btn btn-primary w-full py-3 text-sm">Sign In</button>
-        <div class="flex items-center justify-center gap-2 text-[11px] text-stone-400 pt-1">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
-          <span>Live Cloud Database • Secured by Cloudflare</span>
+        <button id="loginBtn" type="submit" class="btn w-full py-3 text-sm text-white shadow-md bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700">Sign In to Chai Ka Adda</button>
+        <div class="flex items-center justify-center gap-2 text-[11px] text-stone-500 pt-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+          <span>Live Cloud Database • Real-Time Sync</span>
         </div>
       </form>
     </div>
@@ -95,7 +180,7 @@
     </header>
 
     <!-- PERSISTENT ACTION BANNERS (Time-Lock Reminders, Rent & Electricity, Deposit Recovery, Unsynced Sheet Warnings) -->
-    <div id="globalAlerts" class="max-w-7xl w-full mx-auto px-3 sm:px-5 pt-3 space-y-2"></div>
+    <div id="globalAlerts" class="hidden max-w-7xl w-full mx-auto px-3 sm:px-5 pt-3 space-y-2"></div>
 
     <!-- MAIN CONTENT -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-5 space-y-5">
@@ -289,9 +374,24 @@
           </form>
         </div>
 
+        <!-- Owner / Manual Edit: Record Direct Bank Deposit by Staff -->
+        <form id="hoManualDepositForm" class="hidden card border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+          <div>
+            <h3 class="font-bold text-emerald-950 text-sm">Owner Manual Entry: Direct Bank Deposit (From Shop Cash Drawer)</h3>
+            <p class="text-xs text-emerald-800/80">Use when a staff member deposits cash directly from the shop drawer into the bank. This deducts from the shop's Cash in Drawer automatically.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+            <select id="mdShopSel" required class="inp text-xs font-semibold"></select>
+            <select id="mdStaffSel" required class="inp text-xs"></select>
+            <input id="mdAmt" type="number" min="1" required placeholder="Amount (₹)" class="inp text-xs" />
+            <input id="mdTxn" required placeholder="Bank Ref / Txn ID" class="inp text-xs" />
+            <button type="submit" class="btn btn-green text-xs">Record Direct Deposit</button>
+          </div>
+        </form>
+
         <div class="card p-3 flex flex-wrap items-center gap-2">
           <span id="hoScopeNotice" class="text-[11px] font-semibold text-stone-500"></span>
-          <select id="hoTypeFilter" onchange="renderHandoverTab()" class="inp w-auto py-1.5 text-xs font-semibold"><option value="ALL">All Types</option><option value="HANDOVER">Handover</option><option value="DEPOSIT">Bank Deposit</option><option value="DRAWER_TOPUP">Manager → Drawer</option><option value="SHIFT_HANDOVER">Shift Handover</option></select>
+          <select id="hoTypeFilter" onchange="renderHandoverTab()" class="inp w-auto py-1.5 text-xs font-semibold"><option value="ALL">All Types</option><option value="HANDOVER">Handover</option><option value="DEPOSIT">Manager → Bank Deposit</option><option value="STAFF_BANK_DEPOSIT">Staff → Bank Deposit</option><option value="DRAWER_TOPUP">Manager → Drawer</option><option value="SHIFT_HANDOVER">Shift Handover</option></select>
           <select id="hoShopFilter" onchange="renderHandoverTab()" class="inp w-auto py-1.5 text-xs font-semibold"></select>
           <input id="hoSearchFilter" oninput="renderHandoverTab()" placeholder="Search person, ref, txn ID..." class="inp flex-1 min-w-[160px] py-1.5 text-xs" />
         </div>
@@ -383,11 +483,49 @@
         </div>
       </section>
 
+      <!-- TAB: REIMBURSEMENTS -->
+      <section id="tab-reimbursement" class="tab-panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-extrabold text-stone-900">Reimbursements</h2>
+            <p class="text-xs text-stone-500">Raise expense claims. Pending stays until decided; employees see decided claims for 1 month, Owner & Co-Admin keep full history.</p>
+          </div>
+        </div>
+        <div class="card p-5 space-y-3">
+          <h3 class="font-bold text-sm text-stone-900">Raise New Reimbursement</h3>
+          <form id="reimbForm" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
+            <select id="reimbShop" class="inp text-xs font-semibold"></select>
+            <input id="reimbDate" type="date" required class="inp text-xs" />
+            <select id="reimbCategory" class="inp text-xs"><option>Travel / Fuel</option><option>Milk / Supplies</option><option>Shop Maintenance</option><option>Gas / Cylinder</option><option>Packaging</option><option>Other</option></select>
+            <input id="reimbAmount" type="number" min="1" step="0.01" required placeholder="Amount (₹)" class="inp text-xs" />
+            <input id="reimbNote" required placeholder="Reason / Receipt ref" class="inp text-xs" />
+            <button type="submit" class="btn btn-primary text-xs">Submit Claim</button>
+          </form>
+        </div>
+        <div class="card overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-stone-100 text-stone-600 text-[11px] uppercase">
+              <tr>
+                <th class="px-3 py-3">Date</th>
+                <th class="px-3 py-3">Employee</th>
+                <th class="px-3 py-3">Shop</th>
+                <th class="px-3 py-3">Category / Note</th>
+                <th class="px-3 py-3 text-right">Amount</th>
+                <th class="px-3 py-3">Status</th>
+                <th class="px-3 py-3">Decision / Txn ID</th>
+                <th class="px-3 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="reimbTableBody" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- TAB: OWNER VIEW (PROFIT, ROI, YIELD, PEAK HOURS) -->
       <section id="tab-dashboard" class="tab-panel hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl font-extrabold text-stone-900">Owner View & Analytics</h2>
+            <h2 class="text-xl font-extrabold text-stone-900">Dashboard & Analytics</h2>
             <p class="text-xs text-stone-500">Sales, Raw Material Costs, Net Profit, ROI, Expected Yield & Peak Hours.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -434,7 +572,7 @@
         </div>
 
         <!-- PEAK HOURS (6 AM - 11 PM) -->
-        <div class="card p-5">
+        <div id="ownerPeakCard" class="hidden card p-5">
           <div class="flex items-center justify-between mb-3">
             <h3 class="font-bold text-stone-900 text-sm">Peak-Hour Sales Analysis (6 AM – 11 PM IST)</h3>
             <span id="peakHourBadge" class="badge bg-amber-100 text-amber-900 px-3 py-1"></span>
@@ -536,14 +674,33 @@
   </div>
 
   <!-- ================= MODALS ================= -->
+  <!-- Reimbursement Decision Modal -->
+  <div id="reimbDecideModal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-xl">
+      <div class="px-5 py-3.5 bg-stone-900 text-white flex justify-between"><h3 id="reimbDecideTitle" class="font-bold text-sm">Decide Reimbursement</h3><button onclick="closeModal('reimbDecideModal')">&times;</button></div>
+      <form id="reimbDecideForm" class="p-5 space-y-3">
+        <input type="hidden" id="reimbDecideId" />
+        <input type="hidden" id="reimbDecideStatus" />
+        <div id="reimbDecideSummary" class="text-xs bg-stone-50 border border-stone-200 rounded-xl p-3"></div>
+        <div><label class="lbl">Transaction ID (optional / required if paid)</label><input id="reimbTxnId" placeholder="e.g. UPI / Bank Ref #" class="inp text-xs" /></div>
+        <div><label class="lbl">Comments</label><textarea id="reimbComment" rows="2" placeholder="Add approval or rejection note" class="inp text-xs"></textarea></div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('reimbDecideModal')" class="btn btn-ghost text-xs">Cancel</button>
+          <button type="submit" id="reimbDecideSubmitBtn" class="btn btn-green text-xs">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Clock In / Out Shift Drawer Modal -->
   <div id="clockModal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-sm overflow-hidden shadow-xl">
       <div class="px-5 py-3.5 bg-stone-900 text-white flex justify-between"><h3 id="clockModalTitle" class="font-bold text-sm">Clock In</h3><button onclick="closeModal('clockModal')">&times;</button></div>
       <form id="clockForm" class="p-5 space-y-3">
         <input type="hidden" id="clockType" />
-        <div><label class="lbl" id="clockAmtLbl">Cash Drawer Amount (₹)</label><input id="clockDrawerAmt" type="number" min="0" required class="inp" /></div>
-        <div><label class="lbl" id="clockWhoLbl">Handed Over To / Received From</label><select id="clockShiftPerson" class="inp text-xs"></select></div>
+        <div id="clockShopWrap" class="hidden"><label class="lbl">Shop (choose NA if not near drawer)</label><select id="clockShopSel" onchange="onClockShopChange()" class="inp text-xs"></select></div>
+        <div id="clockAmtWrap"><label class="lbl" id="clockAmtLbl">Cash Drawer Amount (₹)</label><input id="clockDrawerAmt" type="number" min="0" value="0" class="inp" /></div>
+        <div id="clockWhoWrap"><label class="lbl" id="clockWhoLbl">Handed Over To / Received From</label><select id="clockShiftPerson" class="inp text-xs"></select></div>
         <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('clockModal')" class="btn btn-ghost text-xs">Cancel</button><button type="submit" class="btn btn-primary text-xs">Confirm</button></div>
       </form>
     </div>
@@ -628,10 +785,11 @@
           <div><label class="lbl">Gender</label><select id="userGender" class="inp text-xs"><option value="">Prefer not to say</option><option>Male</option><option>Female</option><option>Other</option></select></div>
           <div><label class="lbl">Annual Leaves</label><input id="userLeaveQuota" type="number" min="0" value="12" class="inp text-xs" /></div>
         </div>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div><label class="lbl">Sales Scope</label><select id="userSalesScope" class="inp text-xs"><option value="last10">Last 10</option><option value="today">Today</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="all">Full</option></select></div>
           <div><label class="lbl">Handover Scope</label><select id="userHandoverScope" class="inp text-xs"><option value="last10">Last 10</option><option value="today">Today</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="all">Full History</option></select></div>
           <div><label class="lbl">Attendance Scope</label><select id="userAttScope" class="inp text-xs"><option value="day">Day Only</option><option value="week">Up to Week</option><option value="month">Up to Month</option><option value="year">Up to Year</option></select></div>
+          <div><label class="lbl">Dashboard Scope</label><select id="userDashScope" class="inp text-xs"><option value="day">Day Only</option><option value="week">Up to Week</option><option value="month">Up to Month</option><option value="range">Date Range</option><option value="all">All Time</option></select></div>
         </div>
         <div id="userBossWrap"><label class="lbl">Reports To / Boss Override</label><select id="userReportsTo" class="inp text-xs"></select></div>
         <div id="userShopChecklistWrap"><label class="lbl">Allowed Shops</label><div id="userShopCheckboxes" class="grid grid-cols-2 gap-1.5 border rounded-xl p-2.5 bg-stone-50 text-xs"></div></div>
@@ -751,10 +909,16 @@ const PERM_DEFS = [
   { key:'approveLeaves', label:'Approve Staff Leaves' },
   { key:'approveManagerLeaves', label:'Approve Manager Leaves' },
   { key:'manageAttendance', label:'Add / Edit / Delete Attendance' },
+  { key:'clockDrawerOption', label:'Clock In/Out: Show Cash Drawer Option' },
   { key:'salaryCredit', label:'Mark Salary Credited' },
   { key:'messageRoles', label:'Send Mail to Roles / Everyone' },
   { key:'manageBills', label:'Mark Rent & Electricity Paid' },
-  { key:'dashboard', label:'Profit, Yield & Peak Hours' },
+  { key:'dashboard', label:'Dashboard: Valid Sales, Exp & Bills' },
+  { key:'profitView', label:'Dashboard: View Net Profit' },
+  { key:'yieldView', label:'Dashboard: View Expected vs Actual Yield' },
+  { key:'peakView', label:'Dashboard: View Peak-Hour Analysis' },
+  { key:'manualEdit', label:'Manual Edit (Override Cutoff, Stock & Attendance)' },
+  { key:'reimbApprove', label:'Approve / Reject Reimbursements' },
   { key:'manageInvestments', label:'Shop Investments & ROI' },
   { key:'manageMenu', label:'Manage Menu' },
   { key:'manageShops', label:'Manage Shops & Closing Deposits' },
@@ -769,8 +933,9 @@ const NAV_TABS = [
   { id:'cash', label:'💰 Cash Drawer' },
   { id:'handover', label:'🏦 Handover & Bank' },
   { id:'attendance', label:'🕒 Attendance' },
+  { id:'reimbursement', label:'🧾 Reimbursement' },
   { id:'messages', label:'✉️ Mail' },
-  { id:'dashboard', label:'📈 Owner View' },
+  { id:'dashboard', label:'📈 Dashboard' },
   { id:'menu', label:'🍵 Menu' },
   { id:'shops', label:'🏪 Shops' },
   { id:'roles', label:'🛡️ Roles' },
@@ -842,8 +1007,9 @@ function normalizeState() {
   state.stockItems = state.stockItems || [];
   state.users = state.users || [];
   state.roles = (state.roles && state.roles.length) ? state.roles : [
-    { key:'staff', label:'Staff' }, { key:'manager', label:'Manager' }, { key:'coadmin', label:'Co-Admin' }, { key:'admin', label:'Owner' }
+    { key:'staff', label:'Staff' }, { key:'manager', label:'Manager' }, { key:'manual_edit', label:'Manual Edit' }, { key:'coadmin', label:'Co-Admin' }, { key:'admin', label:'Owner' }
   ];
+  if (!state.roles.find(r=>r.key==='manual_edit')) state.roles.splice(2, 0, { key:'manual_edit', label:'Manual Edit' });
   state.roleHierarchy = state.roleHierarchy || { staff:'ROLE:manager', manager:'ROLE:admin', coadmin:'ROLE:admin', admin:'' };
   state.sales = state.sales || [];
   state.dailyStock = state.dailyStock || {};
@@ -857,6 +1023,8 @@ function normalizeState() {
   state.messages = state.messages || [];
   state.bills = state.bills || []; // monthly Rent & Electricity records
   state.autoLog = state.autoLog || {}; // tracks daily birthday/stock alerts sent
+  state.reimbursements = state.reimbursements || [];
+  if (typeof renderFloatingEmojis === 'function') renderFloatingEmojis();
   if (currentUser) {
     const fresh = state.users.find(u => u.id === currentUser.id);
     if (fresh) currentUser = fresh;
@@ -1086,8 +1254,9 @@ function tabAllowed(tab) {
     cash: () => hasPerm('cashDrawer'),
     handover: () => hasPerm('cashHandover'),
     attendance: () => true,
+    reimbursement: () => true,
     messages: () => true,
-    dashboard: () => hasPerm('dashboard')||hasPerm('manageInvestments'),
+    dashboard: () => hasPerm('dashboard')||hasPerm('profitView')||hasPerm('yieldView')||hasPerm('peakView')||hasPerm('manageInvestments'),
     menu: () => hasPerm('manageMenu'),
     shops: () => hasPerm('manageShops'),
     roles: () => hasPerm('manageRoles'),
@@ -1109,12 +1278,15 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
   document.getElementById('tab-'+tab)?.classList.remove('hidden');
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('nav-active', b.dataset.tab === tab));
+  const ga = document.getElementById('globalAlerts');
+  if (ga) { ga.classList.toggle('hidden', tab !== 'dashboard'); if (tab === 'dashboard') renderGlobalAlerts(); }
   if (tab==='billing') { renderCategories(); renderMenuGrid(); renderCart(); }
   if (tab==='sales') renderSalesTab();
   if (tab==='stock') renderStockTab();
   if (tab==='cash') renderCashTab();
   if (tab==='handover') renderHandoverTab();
   if (tab==='attendance') renderAttendanceTab();
+  if (tab==='reimbursement') renderReimbursementTab();
   if (tab==='messages') renderMailTab();
   if (tab==='dashboard') renderDashboard();
   if (tab==='menu') renderMenuAdmin();
@@ -1192,6 +1364,24 @@ function renderGlobalAlerts() {
       cards.push(`<div class="card border-purple-300 bg-purple-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-purple-950 font-semibold"><span>🏚️ <strong>${esc(sh.name)}</strong> is closed. Recover refundable deposit <strong>${fmtINR(sh.depositAmount)}</strong> before deleting.</span><button onclick="confirmDepositRecovered('${sh.id}')" class="btn btn-dark py-1 px-3 text-[11px]">Confirm Deposit Recovered</button></div>`);
     });
   }
+  // Co-Admin & Owner pop-up when Morning Stock is missing (locks assigned Manager clock-out)
+  if (currentUser.role === 'admin' || currentUser.role === 'coadmin' || hasPerm('manualEdit')) {
+    state.shops.filter(sh => !sh.closed).forEach(sh => {
+      const b = state.dailyStock[`${sh.id}_${date}`] || {};
+      const hasOpen = Object.values(b).some(v => Number(v.opening) > 0 || v.openingSaved);
+      if (!hasOpen && mins >= morningCut) {
+        cards.push(`<div class="card border-orange-300 bg-orange-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-orange-950 font-semibold"><span>🔒 <strong>${esc(sh.name)}:</strong> Morning Stock not updated yet. Assigned Manager clock-out stays locked until staff updates it or you enter it manually.</span><button onclick="activeShopId='${sh.id}';renderShopSelector();switchTab('stock')" class="btn btn-primary py-1 px-2.5 text-[11px]">Enter Opening</button></div>`);
+      }
+    });
+  }
+
+  // Pending Reimbursement pop-up (Dashboard only) for Owner / Co-Admin / reimbApprove
+  if (currentUser.role === 'admin' || currentUser.role === 'coadmin' || hasPerm('reimbApprove')) {
+    state.reimbursements.filter(r => r.status === 'Pending').forEach(r => {
+      cards.push(`<div class="card border-emerald-300 bg-emerald-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950 font-semibold"><span>🧾 <strong>Reimbursement Pending:</strong> ${esc(r.staffName)} — ${fmtINR(r.amount)} (${esc(r.category)}: ${esc(r.note)})</span><div class="flex gap-1.5"><button onclick="openReimbDecide('${r.id}','Approved')" class="btn btn-green py-1 px-2.5 text-[11px]">Approve</button><button onclick="openReimbDecide('${r.id}','Rejected')" class="btn btn-red py-1 px-2.5 text-[11px]">Reject</button></div></div>`);
+    });
+  }
+
   wrap.innerHTML = cards.join('');
 }
 
@@ -1355,7 +1545,16 @@ function exportSalesCSV() {
 function renderStockTab() {
   const sh = getShop(); const today = getIST().date;
   const b = state.dailyStock[`${sh.id}_${today}`] || {};
-  const canOpen = hasPerm('stockOpen'), canBuy = hasPerm('stockBuyView'), canRecv = hasPerm('stockRecvView'), canClose = hasPerm('stockClose'), canMgrItem = hasPerm('stockManage');
+  const { mins } = getIST();
+  const morningCut = timeToMin(state.settings.morningCutoff);
+  const eveningStart = timeToMin(state.settings.eveningStart);
+  const eveningEnd = timeToMin(state.settings.eveningEnd);
+  const isManualOverride = currentUser.role === 'admin' || currentUser.role === 'manual_edit' || hasPerm('manualEdit');
+  const canOpen = isManualOverride || (hasPerm('stockOpen') && mins <= morningCut);
+  const canBuy = isManualOverride || hasPerm('stockBuyView');
+  const canRecv = isManualOverride || hasPerm('stockRecvView');
+  const canClose = isManualOverride || (hasPerm('stockClose') && mins >= eveningStart && mins <= eveningEnd);
+  const canMgrItem = isManualOverride || hasPerm('stockManage');
   document.getElementById('addStockItemBtn').classList.toggle('hidden', !canMgrItem);
   document.getElementById('saveStockBtn').classList.toggle('hidden', !(canOpen||canBuy||canRecv||canClose));
   document.getElementById('stockTableHead').innerHTML = `
@@ -1471,7 +1670,7 @@ function getShopDrawerMath(shopId, dmy) {
   const open = Number(state.cashOpenings[`${shopId}_${dmy}`]||0);
   const cashSales = state.sales.filter(s=>s.shopId===shopId && s.date===dmy && s.status!=='VOID' && s.paymentMode==='Cash').reduce((a,s)=>a+s.total,0);
   const exps = state.expenses.filter(e=>e.shopId===shopId && e.date===dmy).reduce((a,e)=>a+e.amount,0);
-  const handedOut = state.handovers.filter(h=>h.shopId===shopId && h.date===dmy && h.type==='HANDOVER').reduce((a,h)=>a+h.amount,0);
+  const handedOut = state.handovers.filter(h=>h.shopId===shopId && h.date===dmy && (h.type==='HANDOVER' || h.type==='STAFF_BANK_DEPOSIT')).reduce((a,h)=>a+h.amount,0);
   const mgrAdded = state.handovers.filter(h=>h.shopId===shopId && h.date===dmy && h.type==='DRAWER_TOPUP' && h.status==='Accepted').reduce((a,h)=>a+h.amount,0);
   const expected = open + cashSales + mgrAdded - exps - handedOut;
   return { open, cashSales, exps, handedOut, mgrAdded, expected };
@@ -1529,13 +1728,21 @@ function renderHandoverTab() {
     : `Cash Held by You (${currentUser.name}): ${fmtINR(myHeld)}`;
 
   // Forms visibility
-  document.getElementById('hoStaffForm').classList.toggle('hidden', currentUser.role === 'manager');
-  document.getElementById('hoBankForm').classList.toggle('hidden', isStaff);
-  document.getElementById('hoReturnDrawerForm').classList.toggle('hidden', isStaff);
+  const canStaffGive = currentUser.role !== 'manager' && drawerBal > 0;
+  document.getElementById('hoStaffForm').classList.toggle('hidden', !canStaffGive);
+  const canMoveHeld = !isStaff && myHeld > 0;
+  document.getElementById('hoBankForm').classList.toggle('hidden', !canMoveHeld);
+  document.getElementById('hoReturnDrawerForm').classList.toggle('hidden', !canMoveHeld);
 
   const mgrs = state.users.filter(u => u.role === 'manager' || u.role === 'coadmin' || u.role === 'admin' || (u.perms?.cashHandover && u.role !== 'staff'));
   document.getElementById('hoManagerSel').innerHTML = mgrs.map(u=>`<option value="${u.id}">${esc(u.name)} (${getRoleLabel(u.role)})</option>`).join('');
   document.getElementById('rdShopSel').innerHTML = state.shops.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  const canManualDep = currentUser.role === 'admin' || hasPerm('manualEdit');
+  document.getElementById('hoManualDepositForm').classList.toggle('hidden', !canManualDep);
+  if (canManualDep) {
+    document.getElementById('mdShopSel').innerHTML = state.shops.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+    document.getElementById('mdStaffSel').innerHTML = state.users.filter(u=>u.role==='staff'||u.role==='manager'||u.role==='coadmin').map(u=>`<option value="${u.id}">${esc(u.name)} (${getRoleLabel(u.role)})</option>`).join('');
+  }
 
   // Cash holders summary cards (STRICT per-manager privacy!)
   const cards = [];
@@ -1543,7 +1750,7 @@ function renderHandoverTab() {
     state.shops.forEach(s => cards.push(`<div class="card p-3.5 border-amber-200 bg-amber-50/40"><div class="text-[11px] text-amber-800 font-semibold">Drawer • ${esc(s.name)}</div><div class="text-xl font-extrabold text-stone-900">${fmtINR(getShopDrawerMath(s.id, today).expected)}</div></div>`));
     mgrs.forEach(m => cards.push(`<div class="card p-3.5 border-purple-200 bg-purple-50/40"><div class="text-[11px] text-purple-800 font-semibold">Held by ${esc(m.name)} (${getRoleLabel(m.role)})</div><div class="text-xl font-extrabold text-purple-950">${fmtINR(getManagerHeld(m.id))}</div></div>`));
   } else if (isStaff) {
-    cards.push(`<div class="card p-3.5 border-amber-200 bg-amber-50/40"><div class="text-[11px] text-amber-800 font-semibold">Cash Held in Drawer • ${esc(sh.name)}</div><div class="text-xl font-extrabold text-stone-900">${fmtINR(drawerBal)}</div></div>`);
+    cards.push(`<div class="card p-3.5 border-amber-200 bg-amber-50/40"><div class="text-[11px] text-amber-800 font-semibold">Cash in Drawer • ${esc(sh.name)}</div><div class="text-xl font-extrabold text-stone-900">${fmtINR(drawerBal)}</div></div>`);
   } else {
     cards.push(`<div class="card p-3.5 border-purple-200 bg-purple-50/40"><div class="text-[11px] text-purple-800 font-semibold">Held by ${esc(currentUser.name)}</div><div class="text-xl font-extrabold text-purple-950">${fmtINR(myHeld)}</div></div>`);
   }
@@ -1565,7 +1772,8 @@ function renderHandoverTab() {
   hShopSel.innerHTML = `<option value="ALL">All Shops</option>` + getAllowedShops().map(s=>`<option value="${s.id}" ${s.id===prevSh?'selected':''}>${esc(s.name)}</option>`).join('');
   const hoScope = (currentUser.role==='admin' || hasPerm('handoverAllHistory')) ? 'all' : (currentUser.handoverScope || 'last10');
   document.getElementById('hoScopeNotice').textContent = hoScope==='all' ? 'Full history' : `Limit: ${hoScope}`;
-  let rows = state.handovers.filter(h => (canSeeAll || h.fromId===currentUser.id || h.toId===currentUser.id || h.shopId===sh.id) && (hoScope==='all'||hoScope==='last10'||inPeriod(h.date, hoScope)));
+  // Hide SHIFT_HANDOVER (already shown in Attendance) & restrict to user's own work unless canSeeAll
+  let rows = state.handovers.filter(h => h.type !== 'SHIFT_HANDOVER' && (canSeeAll || h.fromId===currentUser.id || h.toId===currentUser.id) && (hoScope==='all'||hoScope==='last10'||inPeriod(h.date, hoScope)));
   const tf = document.getElementById('hoTypeFilter').value, q = document.getElementById('hoSearchFilter').value.trim().toLowerCase();
   if (tf!=='ALL') rows = rows.filter(h=>h.type===tf);
   if (hShopSel.value!=='ALL') rows = rows.filter(h=>h.shopId===hShopSel.value);
@@ -1579,7 +1787,9 @@ document.getElementById('hoStaffForm').addEventListener('submit', async e => {
   const sh = getShop(); const { date, time } = getIST();
   const mgr = state.users.find(u=>u.id===document.getElementById('hoManagerSel').value);
   const amt = Number(document.getElementById('hoGivenAmt').value);
-  if (!mgr || !amt) return;
+  const drawerBal = getShopDrawerMath(sh.id, date).expected;
+  if (drawerBal <= 0) { showToast('Cash in Drawer is ₹0. Nothing to hand over.', true); return; }
+  if (!mgr || !amt || amt > drawerBal) { showToast(`Amount must be between ₹1 and Cash in Drawer (${fmtINR(drawerBal)}).`, true); return; }
   const rec = { id:'H'+Date.now(), type:'HANDOVER', shopId:sh.id, shopName:sh.name, date, time, fromId:currentUser.id, fromName:currentUser.name, toId:mgr.id, toName:mgr.name, amount:amt, ref:document.getElementById('hoGivenNote').value.trim()||'Handed to Manager', status:'Recorded' };
   state.handovers.unshift(rec); e.target.reset(); renderHandoverTab();
   await persistState([{ action:'appendRow', tabName:'Cash_Handover', row:{ Date:date, Time:time, Type:rec.type, Shop:sh.name, From:rec.fromName, To:rec.toName, Amount:amt, Ref:rec.ref } }]);
@@ -1589,6 +1799,9 @@ document.getElementById('hoBankForm').addEventListener('submit', async e => {
   e.preventDefault();
   const sh = getShop(); const { date, time } = getIST();
   const amt = Number(document.getElementById('bdAmt').value);
+  const held = getManagerHeld(currentUser.id);
+  if (held <= 0) { showToast('Cash held is ₹0. Nothing to deposit.', true); return; }
+  if (amt <= 0 || amt > held) { showToast(`Amount must be between ₹1 and your held cash (${fmtINR(held)}).`, true); return; }
   const rec = { id:'D'+Date.now(), type:'DEPOSIT', shopId:sh.id, shopName:sh.name, date, time, fromId:currentUser.id, fromName:currentUser.name, toId:'BANK', toName:'Bank', amount:amt, ref:document.getElementById('bdTxn').value.trim(), status:'Deposited' };
   state.handovers.unshift(rec); e.target.reset(); renderHandoverTab();
   await persistState([{ action:'appendRow', tabName:'Cash_Handover', row:{ Date:date, Time:time, Type:rec.type, Shop:sh.name, From:rec.fromName, To:'Bank', Amount:amt, Ref:rec.ref } }]);
@@ -1598,6 +1811,9 @@ document.getElementById('hoReturnDrawerForm').addEventListener('submit', async e
   e.preventDefault();
   const sh = getShop(document.getElementById('rdShopSel').value); const { date, time } = getIST();
   const amt = Number(document.getElementById('rdAmt').value);
+  const held = getManagerHeld(currentUser.id);
+  if (held <= 0) { showToast('Cash held is ₹0. Cannot put cash in drawer.', true); return; }
+  if (amt <= 0 || amt > held) { showToast(`Amount must be between ₹1 and your held cash (${fmtINR(held)}).`, true); return; }
   const rec = { id:'RD'+Date.now(), type:'DRAWER_TOPUP', shopId:sh.id, shopName:sh.name, date, time, fromId:currentUser.id, fromName:currentUser.name, toId:sh.id, toName:`${sh.name} Drawer`, amount:amt, ref:document.getElementById('rdNote').value.trim()||'Top-up', status:'Pending' };
   state.handovers.unshift(rec); e.target.reset(); renderHandoverTab();
   await persistState([{ action:'appendRow', tabName:'Cash_Handover', row:{ Date:date, Time:time, Type:rec.type, Shop:sh.name, From:rec.fromName, To:rec.toName, Amount:amt, Ref:'Pending Staff Accept' } }]);
@@ -1612,24 +1828,65 @@ async function acceptDrawerDeposit(id) {
 }
 
 // ATTENDANCE, SHIFT HANDOVER & LEAVES (Points 11, 15, 16, 17)
+function canUseClockDrawer() {
+  return currentUser && (currentUser.role === 'admin' || hasPerm('clockDrawerOption'));
+}
+function onClockShopChange() {
+  const hasDrawerPerm = canUseClockDrawer();
+  const val = (currentUser.role !== 'staff') ? document.getElementById('clockShopSel').value : activeShopId;
+  const isNA = val === 'NA' || !hasDrawerPerm;
+  document.getElementById('clockAmtWrap').classList.toggle('hidden', isNA);
+  document.getElementById('clockWhoWrap').classList.toggle('hidden', isNA);
+  if (isNA) {
+    document.getElementById('clockDrawerAmt').value = 0;
+  } else {
+    const sh = getShop(val);
+    if (sh) {
+      document.getElementById('clockDrawerAmt').value = Math.max(0, Math.round(getShopDrawerMath(sh.id, getIST().date).expected));
+      const colleagues = state.users.filter(u => u.id !== currentUser.id && (u.role==='admin' || (u.shopIds||[]).includes(sh.id)));
+      document.getElementById('clockShiftPerson').innerHTML = `<option value="Present in drawer">Present in drawer</option>` + colleagues.map(u=>`<option value="${esc(u.name)}">${esc(u.name)} (${getRoleLabel(u.role)})</option>`).join('');
+    }
+  }
+}
 function openClockModal(type) {
+  const { date } = getIST();
+  // Manager Clock-Out Guard: require Morning Stock Opening updated for assigned shop(s) today
+  if (type === 'OUT' && currentUser.role === 'manager' && !hasPerm('manualEdit')) {
+    const mgrShopIds = currentUser.shopIds || [];
+    const missingShops = state.shops.filter(s => !s.closed && mgrShopIds.includes(s.id)).filter(s => {
+      const b = state.dailyStock[`${s.id}_${date}`] || {};
+      return !Object.values(b).some(v => Number(v.opening) > 0 || v.openingSaved);
+    });
+    if (missingShops.length) {
+      showToast(`Clock-out locked: Morning Stock not updated yet for ${missingShops.map(s=>s.name).join(', ')}.`, true);
+      return;
+    }
+  }
   const sh = getShop();
   document.getElementById('clockType').value = type;
   document.getElementById('clockModalTitle').textContent = type==='IN' ? 'Clock In — Confirm Drawer' : 'Clock Out — Shift Handover';
   document.getElementById('clockAmtLbl').textContent = type==='IN' ? 'Drawer Amount Present / Received (₹)' : 'Drawer Amount Handed Over (₹)';
   document.getElementById('clockWhoLbl').textContent = type==='IN' ? 'Received From' : 'Handed Over To';
-  const curBal = getShopDrawerMath(sh.id, getIST().date).expected;
-  document.getElementById('clockDrawerAmt').value = Math.max(0, Math.round(curBal));
-  const colleagues = state.users.filter(u => u.id !== currentUser.id && (u.role==='admin' || (u.shopIds||[]).includes(sh.id)));
-  document.getElementById('clockShiftPerson').innerHTML = `<option value="Present in drawer">Present in drawer</option>` + colleagues.map(u=>`<option value="${esc(u.name)}">${esc(u.name)} (${getRoleLabel(u.role)})</option>`).join('');
+  const showShopPicker = currentUser.role !== 'staff';
+  document.getElementById('clockShopWrap').classList.toggle('hidden', !showShopPicker);
+  if (showShopPicker) {
+    const allowed = getAllowedShops();
+    document.getElementById('clockShopSel').innerHTML = `<option value="NA">NA (Not near cash drawer)</option>` + allowed.map(s=>`<option value="${s.id}" ${s.id===sh.id?'selected':''}>${esc(s.name)}</option>`).join('');
+    document.getElementById('clockShopSel').value = sh ? sh.id : 'NA';
+  }
+  onClockShopChange();
   openModal('clockModal');
 }
 document.getElementById('clockForm').addEventListener('submit', async e => {
   e.preventDefault();
   const type = document.getElementById('clockType').value;
-  const amt = Number(document.getElementById('clockDrawerAmt').value)||0;
-  const person = document.getElementById('clockShiftPerson').value;
-  const sh = getShop(); const { date, time, mins } = getIST();
+  const pickedShop = (currentUser.role !== 'staff') ? document.getElementById('clockShopSel').value : activeShopId;
+  const hasDrawerPerm = canUseClockDrawer();
+  const isNA = pickedShop === 'NA' || !hasDrawerPerm;
+  const amt = isNA ? 0 : (Number(document.getElementById('clockDrawerAmt').value)||0);
+  const person = !hasDrawerPerm ? 'No Drawer Option' : (pickedShop === 'NA' ? 'NA (Not near drawer)' : document.getElementById('clockShiftPerson').value);
+  const sh = isNA ? { id:'NA', name:'NA' } : getShop(pickedShop);
+  const { date, time, mins } = getIST();
   let rec = state.attendance.find(a=>a.date===date && a.userId===currentUser.id && a.status!=='ON LEAVE');
   const zohoCalls = [];
   if (type==='IN') {
@@ -1888,17 +2145,29 @@ function buildDashboardSync(shopId) {
   return { action:'appendRow', tabName:'Dashboard', row:{ Date:today, Shop:sh.name, Valid_Sales:rev, Raw_Mat_Cost:raw, Other_Expenses:other, Net_Profit:rev-other-raw, Total_Bills:valid.length } };
 }
 function renderDashboard() {
-  const period = document.getElementById('dashPeriodFilter').value||'day';
+  const isAdmin = currentUser.role === 'admin';
+  const allowedDash = isAdmin ? ['day','week','month','range','all'] : ({
+    day:['day'], week:['day','week'], month:['day','week','month'], range:['day','week','month','range'], all:['day','week','month','range','all']
+  }[currentUser.dashScope || 'day'] || ['day']);
+  const pSel = document.getElementById('dashPeriodFilter');
+  const labelMap = { day:'Today', week:'Weekly', month:'Select Month', range:'Date Range', all:'All Time' };
+  const curVal = allowedDash.includes(pSel.value) ? pSel.value : allowedDash[0];
+  pSel.innerHTML = allowedDash.map(k => `<option value="${k}" ${k===curVal?'selected':''}>${labelMap[k]}</option>`).join('');
+  const period = pSel.value || 'day';
+  document.getElementById('dashMonthPick').classList.toggle('hidden', period !== 'month');
+  document.getElementById('dashRangeWrap').classList.toggle('hidden', period !== 'range');
   const shF = document.getElementById('peakShopFilter').value||'ALL';
   const valid = state.sales.filter(s=>s.status!=='VOID' && dashMatch(s.date, period) && (shF==='ALL'||s.shopId===shF));
   const exps = state.expenses.filter(e=>dashMatch(e.date, period) && (shF==='ALL'||e.shopId===shF));
   let rawCost = 0;
   Object.entries(state.dailyStock).forEach(([k,items]) => { const [sid,dt]=k.split('_'); if (dashMatch(dt,period)&&(shF==='ALL'||sid===shF)) rawCost += Object.values(items).reduce((a,v)=>a+(Number(v.cost)||0),0); });
   const rev = valid.reduce((a,s)=>a+s.total,0), totExp = exps.reduce((a,e)=>a+e.amount,0)+rawCost, profit = rev-totExp;
+  const canProfit = isAdmin || hasPerm('profitView');
+  document.getElementById('ownerKpiGrid').className = canProfit ? 'grid grid-cols-2 lg:grid-cols-4 gap-3' : 'grid grid-cols-1 sm:grid-cols-3 gap-3';
   document.getElementById('ownerKpiGrid').innerHTML = `
     <div class="card p-4"><div class="text-xs text-stone-500">Valid Sales</div><div class="text-2xl font-extrabold">${fmtINR(rev)}</div></div>
     <div class="card p-4"><div class="text-xs text-stone-500">Raw Mat + Exp</div><div class="text-2xl font-extrabold text-red-700">${fmtINR(totExp)}</div></div>
-    <div class="card p-4"><div class="text-xs text-stone-500">Net Profit (Est.)</div><div class="text-2xl font-extrabold ${profit>=0?'text-emerald-700':'text-red-700'}">${fmtINR(profit)}</div></div>
+    ${canProfit ? `<div class="card p-4"><div class="text-xs text-stone-500">Net Profit (Est.)</div><div class="text-2xl font-extrabold ${profit>=0?'text-emerald-700':'text-red-700'}">${fmtINR(profit)}</div></div>` : ''}
     <div class="card p-4"><div class="text-xs text-stone-500">Total Bills</div><div class="text-2xl font-extrabold text-amber-700">${valid.length}</div></div>`;
 
   // Investments & ROI
@@ -1920,10 +2189,11 @@ function renderDashboard() {
     document.getElementById('invTableBody').innerHTML = ir.length ? ir.map(i=>`<tr><td class="px-3 py-2">${i.date}</td><td class="px-3 py-2 font-semibold">${esc(i.shopName)}</td><td class="px-3 py-2">${esc(i.category)}</td><td class="px-3 py-2">${esc(i.note||'—')}</td><td class="px-3 py-2 text-right font-bold">${fmtINR(i.amount)}</td><td class="px-3 py-2 text-right"><button onclick="delInv('${i.id}')" class="text-red-600 font-bold text-[11px]">Delete</button></td></tr>`).join('') : '<tr><td colspan="6" class="px-3 py-4 text-center text-stone-400">No investments added.</td></tr>';
   }
 
-  // Yield tracker (Point 20: ONLY items with trackYield checked!)
+  // Yield tracker (Owner or explicit yieldView permission ONLY!)
+  const canYield = isAdmin || hasPerm('yieldView');
   const yCard = document.getElementById('ownerYieldCard');
-  yCard.classList.toggle('hidden', !hasPerm('dashboard'));
-  if (hasPerm('dashboard')) {
+  yCard.classList.toggle('hidden', !canYield);
+  if (canYield) {
     const cupsSold = valid.reduce((a,s)=>a+s.items.filter(i=>/chai|tea|coffee/i.test(i.name)).reduce((x,y)=>x+y.qty,0),0);
     const tracked = state.stockItems.filter(si => si.trackYield && Number(si.expectedYield)>0);
     document.getElementById('yieldList').innerHTML = tracked.length ? tracked.map(si => {
@@ -1933,7 +2203,10 @@ function renderDashboard() {
     }).join('') : '<p class="text-stone-400">Enable <strong>Track Expected vs Sold</strong> inside Stock & Expenses → Add/Edit Item.</p>';
   }
 
-  // Peak Hours 6 AM - 11 PM
+  // Peak Hours 6 AM - 11 PM (Owner or peakView permission)
+  const canPeak = isAdmin || hasPerm('peakView');
+  document.getElementById('ownerPeakCard').classList.toggle('hidden', !canPeak);
+  if (!canPeak) return;
   const hours = [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23];
   const byH = Object.fromEntries(hours.map(h=>[h,0]));
   valid.forEach(s => { const h = Math.max(6, Math.min(23, Number(s.hour)||8)); byH[h] += s.total; });
@@ -2107,8 +2380,9 @@ function applyRolePreset() {
   ['userShopChecklistWrap','userPermWrap','userBossWrap'].forEach(id => document.getElementById(id).classList.toggle('hidden', isA));
   document.querySelectorAll('.perm-chk').forEach(c => {
     if (r==='coadmin') c.checked = true;
-    else if (r==='manager') c.checked = ['billing','salesView','stockOpen','stockBuyView','cashDrawer','cashHandover','voidBills','approveLeaves','dashboard'].includes(c.value);
-    else c.checked = ['billing','salesView','stockOpen','stockRecvView','stockClose','cashDrawer','cashHandover'].includes(c.value);
+    else if (r==='manual_edit') c.checked = ['manualEdit','stockOpen','stockBuyView','stockRecvView','stockClose','stockManage','manageAttendance','dashboard','peakView','reimbApprove'].includes(c.value);
+    else if (r==='manager') c.checked = ['billing','salesView','stockBuyView','cashDrawer','cashHandover','voidBills','approveLeaves','dashboard','peakView','clockDrawerOption'].includes(c.value);
+    else c.checked = ['billing','salesView','stockRecvView','cashDrawer','cashHandover','clockDrawerOption'].includes(c.value);
   });
 }
 function openUserModal(id) {
@@ -2122,7 +2396,7 @@ function openUserModal(id) {
     document.getElementById('userName').value=u.username; document.getElementById('userPass').value=''; document.getElementById('userPass').required=false; document.getElementById('userPass').placeholder='Leave blank to keep current';
     document.getElementById('userRole').value=u.role; document.getElementById('userDob').value=u.dob||''; document.getElementById('userGender').value=u.gender||'';
     document.getElementById('userLeaveQuota').value=u.leaveQuota??12;
-    document.getElementById('userSalesScope').value=u.salesScope||'last10'; document.getElementById('userHandoverScope').value=u.handoverScope||'last10'; document.getElementById('userAttScope').value=u.attScope||'day';
+    document.getElementById('userSalesScope').value=u.salesScope||'last10'; document.getElementById('userHandoverScope').value=u.handoverScope||'last10'; document.getElementById('userAttScope').value=u.attScope||'day'; document.getElementById('userDashScope').value=u.dashScope||'day';
     sh=u.shopIds||[]; pr=u.perms||{}; curBoss=u.reportsTo||'';
   } else {
     document.getElementById('userModalTitle').textContent='Create User';
@@ -2148,7 +2422,7 @@ document.getElementById('userForm').addEventListener('submit', async e => {
   const obj = {
     id: id||('U'+Date.now()), name:document.getElementById('userFullName').value.trim(), phone:document.getElementById('userPhone').value.trim(),
     username:document.getElementById('userName').value.trim(), role, dob:document.getElementById('userDob').value, gender:document.getElementById('userGender').value,
-    shopIds, salesScope:role==='admin'?'all':document.getElementById('userSalesScope').value, handoverScope:role==='admin'?'all':document.getElementById('userHandoverScope').value, attScope:role==='admin'?'year':document.getElementById('userAttScope').value,
+    shopIds, salesScope:role==='admin'?'all':document.getElementById('userSalesScope').value, handoverScope:role==='admin'?'all':document.getElementById('userHandoverScope').value, attScope:role==='admin'?'year':document.getElementById('userAttScope').value, dashScope:role==='admin'?'all':document.getElementById('userDashScope').value,
     leaveQuota:Number(document.getElementById('userLeaveQuota').value)||0, leavesUsed:prev?(prev.leavesUsed||0):0, lastSalary:prev?(prev.lastSalary||null):null,
     reportsTo:role==='admin'?'':document.getElementById('userReportsTo').value, perms
   };
@@ -2168,6 +2442,146 @@ document.getElementById('salaryForm').addEventListener('submit', async e => {
   e.preventDefault(); const u=state.users.find(x=>x.id===document.getElementById('salUserId').value); if(!u) return;
   u.lastSalary = { amount:Number(document.getElementById('salAmt').value), date:getIST().date, note:document.getElementById('salNote').value.trim()||'Salary Credited' };
   closeModal('salaryModal'); await persistState(); showToast(`Marked salary credited for ${u.name}!`);
+});
+
+// REIMBURSEMENTS (Hierarchy + Pending Forever + 1-Month Retention for Employee, Full History for Owner/Co-Admin)
+function renderReimbursementTab() {
+  const allowed = getAllowedShops();
+  document.getElementById('reimbShop').innerHTML = allowed.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  if (!document.getElementById('reimbDate').value) document.getElementById('reimbDate').value = getIST().iso;
+  const isBossView = currentUser.role === 'admin' || currentUser.role === 'coadmin' || hasPerm('reimbApprove');
+  const nowMs = Date.now();
+  const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+
+  const rows = state.reimbursements.filter(r => {
+    const owner = state.users.find(u => u.id === r.staffId);
+    const visibleByHierarchy = isBossView || r.staffId === currentUser.id || (owner && isSubordinate(currentUser, owner));
+    if (!visibleByHierarchy) return false;
+    // Pending always visible until decided
+    if (r.status === 'Pending') return true;
+    // Once decided: Owner & Co-Admin keep full history; employees see for 1 month (30 days)
+    if (currentUser.role === 'admin' || currentUser.role === 'coadmin') return true;
+    const decidedMs = r.decidedAt || r.createdAt || nowMs;
+    return (nowMs - decidedMs) <= thirtyDaysMs;
+  });
+
+  document.getElementById('reimbTableBody').innerHTML = rows.length ? rows.map(r => {
+    const canDecide = r.status === 'Pending' && (currentUser.role==='admin' || currentUser.role==='coadmin' || hasPerm('reimbApprove'));
+    const stCls = r.status==='Approved' ? 'bg-emerald-100 text-emerald-800' : r.status==='Rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800';
+    return `<tr>
+      <td class="px-3 py-2">${esc(r.date)}</td>
+      <td class="px-3 py-2 font-semibold">${esc(r.staffName)}</td>
+      <td class="px-3 py-2">${esc(r.shopName)}</td>
+      <td class="px-3 py-2"><strong>${esc(r.category)}</strong><div class="text-[11px] text-stone-500">${esc(r.note)}</div></td>
+      <td class="px-3 py-2 text-right font-bold">${fmtINR(r.amount)}</td>
+      <td class="px-3 py-2"><span class="badge ${stCls}">${r.status}</span></td>
+      <td class="px-3 py-2 text-[11px]">${r.status==='Pending' ? 'Waiting decision' : `${esc(r.decidedBy||'')} ${r.txnId?`• Txn: <strong>${esc(r.txnId)}</strong>`:''}${r.comment?`<div class="text-stone-500">${esc(r.comment)}</div>`:''}`}</td>
+      <td class="px-3 py-2 text-right whitespace-nowrap">${canDecide ? `<button onclick="openReimbDecide('${r.id}','Approved')" class="text-xs font-bold text-emerald-700 mr-2">Approve</button><button onclick="openReimbDecide('${r.id}','Rejected')" class="text-xs font-bold text-red-600">Reject</button>` : '—'}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="8" class="px-4 py-6 text-center text-stone-400">No reimbursements found.</td></tr>';
+}
+
+document.getElementById('reimbForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const sh = getShop(document.getElementById('reimbShop').value);
+  const dmy = isoToDmy(document.getElementById('reimbDate').value);
+  const rec = {
+    id: 'RB' + Date.now(), createdAt: Date.now(), date: dmy,
+    staffId: currentUser.id, staffName: currentUser.name,
+    shopId: sh.id, shopName: sh.name,
+    category: document.getElementById('reimbCategory').value,
+    amount: Number(document.getElementById('reimbAmount').value) || 0,
+    note: document.getElementById('reimbNote').value.trim(),
+    status: 'Pending', decidedBy: '', decidedAt: 0, txnId: '', comment: ''
+  };
+  state.reimbursements.unshift(rec);
+  document.getElementById('reimbAmount').value = '';
+  document.getElementById('reimbNote').value = '';
+  renderReimbursementTab();
+  await persistState([{ action:'appendRow', tabName:'Reimbursements', row:{ Reimb_ID:rec.id, Date:rec.date, Employee:rec.staffName, Shop:rec.shopName, Category:rec.category, Amount:rec.amount, Note:rec.note, Status:'Pending', Decided_By:'', Txn_ID:'', Comment:'' } }]);
+  showToast('Reimbursement claim submitted!');
+});
+
+function openReimbDecide(id, status) {
+  const r = state.reimbursements.find(x => x.id === id); if (!r) return;
+  document.getElementById('reimbDecideId').value = id;
+  document.getElementById('reimbDecideStatus').value = status;
+  document.getElementById('reimbDecideTitle').textContent = status === 'Approved' ? 'Approve Reimbursement' : 'Reject Reimbursement';
+  document.getElementById('reimbDecideSubmitBtn').className = status === 'Approved' ? 'btn btn-green text-xs' : 'btn btn-red text-xs';
+  document.getElementById('reimbDecideSubmitBtn').textContent = status === 'Approved' ? 'Confirm Approve' : 'Confirm Reject';
+  document.getElementById('reimbDecideSummary').innerHTML = `<strong>${esc(r.staffName)}</strong> • ${fmtINR(r.amount)} • ${esc(r.category)}<div class="text-stone-500 mt-1">${esc(r.note)} (${esc(r.shopName)}, ${esc(r.date)})</div>`;
+  document.getElementById('reimbTxnId').value = '';
+  document.getElementById('reimbComment').value = '';
+  openModal('reimbDecideModal');
+}
+
+document.getElementById('reimbDecideForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = document.getElementById('reimbDecideId').value;
+  const status = document.getElementById('reimbDecideStatus').value;
+  const r = state.reimbursements.find(x => x.id === id); if (!r) return;
+  r.status = status;
+  r.decidedBy = currentUser.name;
+  r.decidedAt = Date.now();
+  r.txnId = document.getElementById('reimbTxnId').value.trim();
+  r.comment = document.getElementById('reimbComment').value.trim();
+  closeModal('reimbDecideModal');
+  renderReimbursementTab();
+  renderGlobalAlerts();
+  await persistState([{ action:'appendRow', tabName:'Reimbursements', row:{ Reimb_ID:r.id, Date:r.date, Employee:r.staffName, Shop:r.shopName, Category:r.category, Amount:r.amount, Note:r.note, Status:r.status, Decided_By:r.decidedBy, Txn_ID:r.txnId, Comment:r.comment } }]);
+  showToast(`Reimbursement ${status.toLowerCase()}!`);
+});
+
+
+// GLOBAL FLOATING MENU EMOJIS (pulls live from state.menu, with colourful café fallbacks before login)
+function renderFloatingEmojis() {
+  const wrap = document.getElementById('emojiFloatBg');
+  if (!wrap) return;
+  const fallback = ['☕','🫖','🏺','🫚','🥐','🥟','🥤','🍵','🍪','🧁','🥪','🧋'];
+  const fromMenu = (typeof state !== 'undefined' && state && Array.isArray(state.menu) && state.menu.length)
+    ? [...new Set(state.menu.map(m => (m.emoji || '').trim()).filter(Boolean))]
+    : [];
+  const pool = fromMenu.length ? fromMenu : fallback;
+  // Spread across the entire viewport (especially open margins around cards) so they're visibly floating immediately
+  const spots = [
+    [4,10],[12,26],[6,48],[10,70],[5,88],
+    [22,8],[28,90],[40,6],[56,8],[72,9],
+    [88,12],[93,28],[90,50],[92,72],[87,88],
+    [76,88],[60,92],[44,90],[18,58],[82,38],
+    [16,80],[84,64],[34,18],[66,18]
+  ];
+  wrap.innerHTML = spots.map(([left, top], i) => {
+    const em = pool[i % pool.length];
+    const size = 28 + (i % 4) * 8;
+    const dur = 4.5 + (i % 5) * 1.2;
+    const delay = (i % 6) * 0.4;
+    return `<span class="float-emoji" style="left:${left}%;top:${top}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;">${em}</span>`;
+  }).join('');
+}
+renderFloatingEmojis();
+document.addEventListener('DOMContentLoaded', renderFloatingEmojis);
+
+
+document.getElementById('hoManualDepositForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const sh = getShop(document.getElementById('mdShopSel').value);
+  const staff = state.users.find(u => u.id === document.getElementById('mdStaffSel').value);
+  const amt = Number(document.getElementById('mdAmt').value) || 0;
+  const txn = document.getElementById('mdTxn').value.trim();
+  if (!sh || !staff || amt <= 0) return;
+  const { date, time } = getIST();
+  const rec = {
+    id: 'SBD' + Date.now(), type: 'STAFF_BANK_DEPOSIT',
+    shopId: sh.id, shopName: sh.name, date, time,
+    fromId: staff.id, fromName: `${staff.name} (Drawer)`,
+    toId: 'BANK', toName: 'Bank', amount: amt,
+    ref: `${txn} • Recorded by ${currentUser.name}`, status: 'Deposited'
+  };
+  state.handovers.unshift(rec);
+  e.target.reset();
+  renderHandoverTab();
+  await persistState([{ action:'appendRow', tabName:'Cash_Handover', row:{ Date:date, Time:time, Type:rec.type, Shop:sh.name, From:rec.fromName, To:'Bank', Amount:amt, Ref:rec.ref } }]);
+  showToast(`Recorded direct bank deposit of ${fmtINR(amt)} by ${staff.name}!`);
 });
 </script>
 </body>
