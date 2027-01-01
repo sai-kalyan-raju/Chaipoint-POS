@@ -212,7 +212,7 @@
               <button id="payCashBtn" onclick="setPaymentMode('Cash')" class="btn border py-2 text-xs">💵 Cash</button>
               <button id="payUpiBtn" onclick="setPaymentMode('UPI')" class="btn border py-2 text-xs">📱 UPI</button>
             </div>
-            <button onclick="completeBill()" class="btn btn-primary w-full py-3 text-sm">Complete & Print Bill</button>
+            <div class="grid grid-cols-2 gap-2"><button onclick="completeBill(false)" class="btn btn-dark w-full py-3 text-sm">Save</button><button onclick="completeBill(true)" class="btn btn-primary w-full py-3 text-sm">Save & Print</button></div>
           </div>
         </div>
       </section>
@@ -269,7 +269,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-xl font-extrabold text-stone-900">Stock & Expenses</h2>
-            <p class="text-xs text-stone-500">Opening, Bought, Received, Evening Left, Used, Low-Stock Threshold & Yield Settings.</p>
+            <p class="feature-detail text-xs text-stone-500">Opening, Bought, Received, Evening Left, Used, Low-Stock Threshold & Yield Settings.</p>
           </div>
           <div class="flex gap-2">
             <button id="addStockItemBtn" onclick="openStockItemModal('')" class="hidden btn btn-green text-xs">+ Add Tracked Item</button>
@@ -301,7 +301,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-xl font-extrabold text-stone-900">Cash Drawer</h2>
-            <p class="text-xs text-stone-500">Live drawer balance updates automatically from Cash Sales, Expenses, Handovers, and accepted Manager Deposits.</p>
+            <p class="feature-detail text-xs text-stone-500">Live drawer balance updates automatically from Cash Sales, Expenses, Handovers, and accepted Manager Deposits.</p>
           </div>
           <div id="cashDrawerLiveBadge" class="px-4 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-extrabold text-sm"></div>
         </div>
@@ -335,7 +335,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-xl font-extrabold text-stone-900">Cash Handover & Bank Deposit</h2>
-            <p class="text-xs text-stone-500">Full or partial handovers update the Cash Drawer automatically. Manager-to-Drawer deposits require Staff acceptance.</p>
+            <p class="feature-detail text-xs text-stone-500">Full or partial handovers update the Cash Drawer automatically. Manager-to-Drawer deposits require Staff acceptance.</p>
           </div>
           <div id="handoverHeroBadge" class="px-4 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 font-extrabold text-sm"></div>
         </div>
@@ -465,7 +465,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-xl font-extrabold text-stone-900">Mail</h2>
-            <p class="text-xs text-stone-500">Permanent internal mail with To & CC — includes automatic Birthday wishes & Low-Stock restock alerts.</p>
+            <p class="feature-detail text-xs text-stone-500">Permanent internal mail with To & CC — includes automatic Birthday wishes & Low-Stock restock alerts.</p>
           </div>
           <button onclick="openComposeModal()" class="btn btn-primary text-xs">✉️ Compose Mail</button>
         </div>
@@ -488,7 +488,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-xl font-extrabold text-stone-900">Reimbursements</h2>
-            <p class="text-xs text-stone-500">Raise expense claims. Pending stays until decided; employees see decided claims for 1 month, Owner & Co-Admin keep full history.</p>
+            <p class="feature-detail text-xs text-stone-500">Raise expense claims. Pending stays until decided; employees see decided claims for 1 month, Owner & Co-Admin keep full history.</p>
           </div>
         </div>
         <div class="card p-5 space-y-3">
@@ -526,7 +526,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-xl font-extrabold text-stone-900">Dashboard & Analytics</h2>
-            <p class="text-xs text-stone-500">Sales, Raw Material Costs, Net Profit, ROI, Expected Yield & Peak Hours.</p>
+            <p class="feature-detail text-xs text-stone-500">Sales, Raw Material Costs, Net Profit, ROI, Expected Yield & Peak Hours.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="dashPeriodFilter" onchange="onDashPeriodChange()" class="inp w-auto py-1.5 text-xs font-semibold">
@@ -543,7 +543,7 @@
         <div id="ownerInvestmentCard" class="hidden card border-emerald-200 p-5 space-y-4">
           <div>
             <h3 class="font-bold text-stone-900 text-sm">Shop Investments & ROI Tracker (All-Time)</h3>
-            <p class="text-xs text-stone-500">Tracks non-stock investments per shop against all-time Net Profit (which deducts everyday raw material & shop expenses).</p>
+            <p class="feature-detail text-xs text-stone-500">Tracks non-stock investments per shop against all-time Net Profit (which deducts everyday raw material & shop expenses).</p>
           </div>
           <form id="investmentForm" class="grid grid-cols-1 sm:grid-cols-6 gap-2 bg-stone-50 border border-stone-200 rounded-xl p-3">
             <select id="invShop" class="inp text-xs font-semibold"></select>
@@ -566,7 +566,7 @@
         <div id="ownerYieldCard" class="hidden card border-amber-200 p-5 space-y-3">
           <div>
             <h3 class="font-bold text-stone-900 text-sm">Expected vs Actual Cup Yield Tracker</h3>
-            <p class="text-xs text-stone-500">Shows only stock items where you enabled <strong>Track Expected vs Sold</strong> inside Stock & Expenses.</p>
+            <p class="feature-detail text-xs text-stone-500">Shows only stock items where you enabled <strong>Track Expected vs Sold</strong> inside Stock & Expenses.</p>
           </div>
           <div id="yieldList" class="space-y-2 text-xs"></div>
         </div>
@@ -600,7 +600,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xl font-extrabold text-stone-900">Shops & Fixed Bills</h2>
-            <p class="text-xs text-stone-500">Manage shops, bill print details, refundable deposit, and monthly Rent / Electricity alerts.</p>
+            <p class="feature-detail text-xs text-stone-500">Manage shops, bill print details, refundable deposit, and monthly Rent / Electricity alerts.</p>
           </div>
           <button onclick="openShopModal('')" class="btn btn-primary text-xs">+ Add New Shop</button>
         </div>
@@ -622,7 +622,7 @@
           <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 class="text-xl font-extrabold text-stone-900">Roles & Reporting Hierarchy</h2>
-              <p class="text-xs text-stone-500">Add, rename, or delete roles and set each role's Boss for leave approvals, birthday CC, and stock alerts.</p>
+              <p class="feature-detail text-xs text-stone-500">Add, rename, or delete roles and set each role's Boss for leave approvals, birthday CC, and stock alerts.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <input id="newCustomRoleName" placeholder="New role name..." class="inp w-auto text-xs" />
@@ -639,7 +639,7 @@
         <div class="card border-amber-200 p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <h3 class="font-bold text-stone-900 text-sm">Editable Entry Time Locks (IST)</h3>
-            <p class="text-xs text-stone-500">Reminders pop up <strong>only after</strong> the cutoff until filled. Applies to Stock & Cash Drawer.</p>
+            <p class="feature-detail text-xs text-stone-500">Reminders pop up <strong>only after</strong> the cutoff until filled. Applies to Stock & Cash Drawer.</p>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div><label class="lbl">Morning Start</label><input id="cfgMorningStart" type="time" class="inp text-xs font-bold" /></div>
@@ -651,12 +651,12 @@
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="card p-4 flex items-center justify-between gap-3">
-            <div><h3 class="font-bold text-sm">Jan 1 Auto-Reset Leaves</h3><p class="text-xs text-stone-500">Turn off to carry forward unused leaves.</p></div>
+            <div><h3 class="font-bold text-sm">Jan 1 Auto-Reset Leaves</h3><p class="feature-detail text-xs text-stone-500">Turn off to carry forward unused leaves.</p></div>
             <label class="flex items-center gap-2 text-xs font-bold"><input id="cfgResetLeaves" type="checkbox" onchange="toggleLeaveReset(this.checked)" class="w-4 h-4 accent-amber-600" /> Auto-Reset</label>
           </div>
           <div class="card border-emerald-200 p-4">
             <h3 class="font-bold text-sm">🔒 Owner Password (Cloudflare Secret)</h3>
-            <p class="text-xs text-stone-500 mt-0.5">Update <strong>OWNER_PASSWORD</strong> inside Cloudflare → chaipoint-api → Settings → Variables and Secrets.</p>
+            <p class="feature-detail text-xs text-stone-500 mt-0.5">Update <strong>OWNER_PASSWORD</strong> inside Cloudflare → chaipoint-api → Settings → Variables and Secrets.</p>
           </div>
         </div>
         <div class="flex items-center justify-between">
@@ -919,6 +919,7 @@ const PERM_DEFS = [
   { key:'peakView', label:'Dashboard: View Peak-Hour Analysis' },
   { key:'manualEdit', label:'Manual Edit (Override Cutoff, Stock & Attendance)' },
   { key:'reimbApprove', label:'Approve / Reject Reimbursements' },
+  { key:'featureDetails', label:'Details of Features (Show Page Descriptions)' },
   { key:'manageInvestments', label:'Shop Investments & ROI' },
   { key:'manageMenu', label:'Manage Menu' },
   { key:'manageShops', label:'Manage Shops & Closing Deposits' },
@@ -1025,6 +1026,7 @@ function normalizeState() {
   state.autoLog = state.autoLog || {}; // tracks daily birthday/stock alerts sent
   state.reimbursements = state.reimbursements || [];
   if (typeof renderFloatingEmojis === 'function') renderFloatingEmojis();
+  if (typeof applyFeatureDetails === 'function') applyFeatureDetails();
   if (currentUser) {
     const fresh = state.users.find(u => u.id === currentUser.id);
     if (fresh) currentUser = fresh;
@@ -1293,6 +1295,7 @@ function switchTab(tab) {
   if (tab==='shops') renderShopsAdmin();
   if (tab==='roles') renderRolesAdmin();
   if (tab==='users') renderUsersAdmin();
+  applyFeatureDetails();
 }
 function renderShopSelector() {
   const allowed = getAllowedShops();
@@ -1432,7 +1435,7 @@ function renderCart() {
   }).join('') : '<p class="text-xs text-stone-400 text-center py-6">Tap items to start a bill.</p>';
   document.getElementById('cartTotal').textContent = fmtINR(total);
 }
-async function completeBill() {
+async function completeBill(shouldPrint = true) {
   const keys = Object.keys(cart); if (!keys.length) { showToast('Add items first.', true); return; }
   const shop = getShop(); if (!shop.id) { showToast('Add a shop first.', true); return; }
   shop.billSeq = (Number(shop.billSeq)||0) + 1;
@@ -1444,7 +1447,7 @@ async function completeBill() {
   const rec = { billNo, status:'VALID', shopId:shop.id, date, time, hour, staff:currentUser.name, items, itemsSummary, total, paymentMode };
   state.sales.unshift(rec);
   cart = {}; renderCart();
-  openReceipt(billNo);
+  if (shouldPrint) openReceipt(billNo);
   await persistState([
     { action:'appendRow', tabName:`Sales_${shop.slug}`, row:{ Bill_No:billNo, Status:'VALID', Date:date, Time:time, Hour:hour, Staff:currentUser.name, Items:itemsSummary, Total:total, Payment_Mode:paymentMode } },
     buildDashboardSync(shop.id)
@@ -1728,11 +1731,20 @@ function renderHandoverTab() {
     : `Cash Held by You (${currentUser.name}): ${fmtINR(myHeld)}`;
 
   // Forms visibility
-  const canStaffGive = currentUser.role !== 'manager' && drawerBal > 0;
-  document.getElementById('hoStaffForm').classList.toggle('hidden', !canStaffGive);
-  const canMoveHeld = !isStaff && myHeld > 0;
-  document.getElementById('hoBankForm').classList.toggle('hidden', !canMoveHeld);
-  document.getElementById('hoReturnDrawerForm').classList.toggle('hidden', !canMoveHeld);
+  const setFormLock = (formId, locked, reason) => {
+    const el = document.getElementById(formId);
+    if (!el) return;
+    el.classList.toggle('opacity-50', locked);
+    el.title = locked ? reason : '';
+    el.querySelectorAll('input, select, button').forEach(ctrl => { ctrl.disabled = locked; });
+  };
+  // Keep all forms visible on page; disable when balance is ₹0
+  document.getElementById('hoStaffForm').classList.toggle('hidden', currentUser.role === 'manager');
+  setFormLock('hoStaffForm', drawerBal <= 0, 'Locked: Cash in Drawer is ₹0');
+  document.getElementById('hoBankForm').classList.toggle('hidden', isStaff);
+  document.getElementById('hoReturnDrawerForm').classList.toggle('hidden', isStaff);
+  setFormLock('hoBankForm', myHeld <= 0, 'Locked: You hold ₹0 cash');
+  setFormLock('hoReturnDrawerForm', myHeld <= 0, 'Locked: You hold ₹0 cash');
 
   const mgrs = state.users.filter(u => u.role === 'manager' || u.role === 'coadmin' || u.role === 'admin' || (u.perms?.cashHandover && u.role !== 'staff'));
   document.getElementById('hoManagerSel').innerHTML = mgrs.map(u=>`<option value="${u.id}">${esc(u.name)} (${getRoleLabel(u.role)})</option>`).join('');
@@ -2242,12 +2254,12 @@ document.getElementById('menuForm').addEventListener('submit', async e => {
   e.preventDefault(); const id = document.getElementById('editMenuId').value;
   const obj = { id:id||('M'+Date.now()), name:document.getElementById('menuName').value.trim(), category:document.getElementById('menuCategory').value.trim(), price:Number(document.getElementById('menuPrice').value), emoji:document.getElementById('menuEmoji').value||'☕' };
   if (id) state.menu[state.menu.findIndex(x=>x.id===id)]=obj; else state.menu.push(obj);
-  closeModal('menuModal'); renderMenuAdmin();
+  closeModal('menuModal'); renderMenuAdmin(); renderFloatingEmojis();
   await persistState([{ action:'appendRow', tabName:'Menu', row:{ Item_ID:obj.id, Name:obj.name, Category:obj.category, Price:obj.price, Emoji:obj.emoji, Action:id?'UPDATED':'CREATED', Date:getIST().date } }]);
   showToast('Menu item saved!');
 });
 async function deleteMenuItem(id) {
-  const m = state.menu.find(x=>x.id===id); state.menu = state.menu.filter(x=>x.id!==id); renderMenuAdmin();
+  const m = state.menu.find(x=>x.id===id); state.menu = state.menu.filter(x=>x.id!==id); renderMenuAdmin(); renderFloatingEmojis();
   await persistState(m?[{ action:'appendRow', tabName:'Menu', row:{ Item_ID:m.id, Name:m.name, Category:m.category, Price:m.price, Emoji:m.emoji, Action:'DELETED', Date:getIST().date } }]:[]);
   showToast('Menu item deleted.');
 }
@@ -2583,6 +2595,12 @@ document.getElementById('hoManualDepositForm').addEventListener('submit', async 
   await persistState([{ action:'appendRow', tabName:'Cash_Handover', row:{ Date:date, Time:time, Type:rec.type, Shop:sh.name, From:rec.fromName, To:'Bank', Amount:amt, Ref:rec.ref } }]);
   showToast(`Recorded direct bank deposit of ${fmtINR(amt)} by ${staff.name}!`);
 });
+
+function applyFeatureDetails() {
+  const show = currentUser && (currentUser.role === 'admin' || (currentUser.role === 'coadmin' && hasPerm('featureDetails')));
+  document.querySelectorAll('.feature-detail').forEach(el => el.classList.toggle('hidden', !show));
+}
+
 </script>
 </body>
 </html>
