@@ -632,6 +632,15 @@
           </div>
           <div id="rolesListWrap" class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs"></div>
         </div>
+
+        <!-- OWNER-ONLY: Manual Sync from Zoho Sheet (safe placement inside Roles tab) -->
+        <div id="ownerSyncFromSheetCard" class="hidden card border-amber-300 bg-amber-50/40 p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-stone-900 text-sm">🔄 Owner Only: Sync Menu, Shops & Users from Zoho Sheet</h3>
+            <p class="feature-detail text-xs text-stone-500 mt-0.5">Pulls manual edits/deletions from <strong>Menu</strong>, <strong>Shops</strong>, and <strong>Users</strong> tabs into Cloudflare KV and updates every phone within 8 seconds. Existing sales, cash, attendance, passwords, and permissions stay safe.</p>
+          </div>
+          <button id="syncFromSheetBtn" onclick="syncFromSheetNow()" class="btn btn-dark text-xs">Sync from Sheet</button>
+        </div>
       </section>
 
       <!-- TAB: ACCESS (USERS, PERMISSIONS & TIME LOCKS) -->
@@ -2329,6 +2338,8 @@ function buildBossOpts(sel, excl) {
   return r + (u?`<optgroup label="Specific Person">${u}</optgroup>`:'');
 }
 function renderRolesAdmin() {
+  const sc = document.getElementById('ownerSyncFromSheetCard');
+  if (sc) sc.classList.toggle('hidden', !currentUser || currentUser.role !== 'admin');
   document.getElementById('newCustomRoleBoss').innerHTML = buildBossOpts('ROLE:admin', '');
   document.getElementById('rolesListWrap').innerHTML = state.roles.map(r => {
     const prot = r.key==='admin', cnt = state.users.filter(u=>u.role===r.key).length;
@@ -2599,6 +2610,30 @@ document.getElementById('hoManualDepositForm').addEventListener('submit', async 
 function applyFeatureDetails() {
   const show = currentUser && (currentUser.role === 'admin' || (currentUser.role === 'coadmin' && hasPerm('featureDetails')));
   document.querySelectorAll('.feature-detail').forEach(el => el.classList.toggle('hidden', !show));
+}
+
+
+async function syncFromSheetNow() {
+  if (!currentUser || currentUser.role !== 'admin') return;
+  if (!confirm('Pull current Menu, Shops & Users rows from Zoho Sheet into the live POS for all devices?\n\nExisting sales, cash, attendance, passwords, and permissions will NOT be deleted.')) return;
+  const btn = document.getElementById('syncFromSheetBtn');
+  const prev = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
+  try {
+    const res = await apiPost({ action: 'syncFromSheet' });
+    if (!res || !res.ok || !res.state) throw new Error(res?.error || 'Sync failed');
+    state = res.state;
+    normalizeState();
+    renderShopSelector();
+    renderRolesAdmin();
+    renderFloatingEmojis();
+    const s = res.summary || {};
+    showToast(`Synced from Sheet! Menu: ${s.menu ?? state.menu.length}, Shops: ${s.shops ?? state.shops.length}, Users: ${s.users ?? state.users.length}`);
+  } catch (err) {
+    showToast('Sync from Sheet failed: ' + err.message, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = prev || 'Sync from Sheet'; }
+  }
 }
 
 </script>
